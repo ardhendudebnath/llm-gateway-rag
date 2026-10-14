@@ -97,12 +97,20 @@ from the passage, but without the `[1]` the prompt asks for. The smoke test repo
 how often the model cites, and whether its answers stay within the passages, is what a
 groundedness eval should measure next.
 
+**5. Bound the prompt cache, or a long run kills the server.** llama.cpp keeps processed prompts in
+RAM to reuse them, up to 8,192 MiB by default. This pod is limited to 3 GiB. The benchmark above is
+too short to notice, but the [answer eval](../eval/ANSWERS.md#the-research-agent) sends hundreds of
+distinct, passage-heavy prompts: the cache grew until the kernel evicted the memory-mapped
+weights, decode fell to 1.26 tokens/s, and the pod was OOM-killed, ten times in one session. Every
+kill dropped the requests in flight and the crawl before it timed others out. `LLAMA_ARG_CACHE_RAM`
+is now 512 MiB, and a test holds the cache, the weights and the slots' memory inside the limit.
+
 ## Limitations
 
 - **One laptop, one power plan.** These numbers were taken under the "Silent" plan; a performance
   plan or a server CPU would likely do better, and a GPU far better. The method carries over; the
   figures don't.
 - **Short runs.** 8 requests per level, twice. Enough to see the shape and that the passes agree,
-  not to quote a p99.
+  not to quote a p99 — and, as finding 5 shows, too short to find what only accumulates.
 - **Not in the Helm chart yet.** The model runs in the kind stack only; on a Helm install the
   `local` route has nothing behind it.

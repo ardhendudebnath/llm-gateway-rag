@@ -37,6 +37,22 @@ def test_the_default_route_ends_on_the_self_hosted_model_the_stack_runs():
     assert last.api_base == f"http://{service['metadata']['name']}:{port}/v1"
 
 
+def test_the_model_servers_prompt_cache_fits_inside_its_memory_limit():
+    """llama.cpp's prompt cache defaults to 8,192 MiB. Left at that inside a 3 GiB pod, it grew over
+    a long eval until the pod was OOM-killed ten times. The cache, the ~1.1 GB of weights and the
+    slots' KV cache and buffers (~0.7 GB) have to fit the limit together."""
+    manifests = yaml.safe_load_all((REPO_ROOT / "infra/k8s/base/llm.yaml").read_text("utf-8"))
+    (deployment,) = [m for m in manifests if m["kind"] == "Deployment"]
+    container = deployment["spec"]["template"]["spec"]["containers"][0]
+    env = {e["name"]: e.get("value") for e in container["env"]}
+    limit = container["resources"]["limits"]["memory"]
+    assert limit.endswith("Gi")
+    limit_mib = int(limit[:-2]) * 1024
+
+    assert "LLAMA_ARG_CACHE_RAM" in env, "unset means llama.cpp's 8,192 MiB default"
+    assert int(env["LLAMA_ARG_CACHE_RAM"]) + 1100 + 700 <= limit_mib
+
+
 def test_empty_route_rejected():
     with pytest.raises(ValidationError, match="no deployments"):
         RoutingConfig(routes={"default": []})

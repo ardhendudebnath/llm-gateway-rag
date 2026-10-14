@@ -2377,5 +2377,6 @@
       "host_busy_pct": 79.8,
       "retries": 0
     }
-  ]
+  ],
+  "dropped": []
 }

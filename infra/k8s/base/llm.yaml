@@ -36,6 +36,13 @@ spec:
               value: "2"
             - name: LLAMA_ARG_CTX_SIZE
               value: "8192"
+            # llama.cpp keeps processed prompts in RAM to reuse them, up to 8,192 MiB by default:
+            # more than this pod may use. Over the answer eval's hundreds of distinct prompts it
+            # grew until the kernel evicted the memory-mapped weights (decode fell to ~1 token/s)
+            # and then OOM-killed the pod, ten times in one session. Bounded to fit the limit,
+            # next to ~1.1 GB of weights and the two slots' KV cache.
+            - name: LLAMA_ARG_CACHE_RAM
+              value: "512"
           ports:
             - name: http
               containerPort: 8080

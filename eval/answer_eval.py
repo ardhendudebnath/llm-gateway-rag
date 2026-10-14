@@ -76,7 +76,8 @@ _ABSTAIN = re.compile(
     r"\b(?:"
     r"(?:i )?(?:do not|don't|dont) know"
     r"|(?:can ?not|can't|couldn't|could not|unable to) (?:find|answer|determine|tell|say|provide)"
-    r"|(?:do|does|did)(?: not|n't) (?:contain|mention|say|specify|provide|include|state|cover)"
+    r"|(?:do|does|did)(?: not|n't)(?: \w+ly)? "  # "does not explicitly state" missed one
+    r"(?:contain|mention|say|specify|provide|include|state|cover)"
     r"|no (?:information|mention|details?)"
     r"|not (?:mentioned|specified|stated|provided|covered|included|available)"
     r"|(?:not enough|insufficient) information"
@@ -386,6 +387,10 @@ async def wait_for_quiet_host(host: HostCPU, quiet: float = 15.0, timeout_s: flo
 async def run(args: argparse.Namespace) -> dict:
     questions: list[Question] = load_questions()[: args.limit or None]
     unanswerable = load_unanswerable()[: args.limit or None]
+    if args.ids:
+        wanted = set(args.ids.split(","))
+        questions = [q for q in questions if q.id in wanted]
+        unanswerable = [u for u in unanswerable if u.id in wanted]
     jobs: list[tuple[Result, list[str]]] = [
         (Result(q.id, q.kind, q.question, q.answer), q.evidence) for q in questions
     ] + [(Result(u.id, "unanswerable", u.question, None), []) for u in unanswerable]
@@ -468,6 +473,9 @@ def resummarise(path: Path) -> dict:
     report = json.loads(path.read_text(encoding="utf-8"))
     live = {q.id for q in load_questions()} | {u.id for u in load_unanswerable()}
     kept = [Result(**r) for r in report["results"] if r["id"] in live]
+    for r in kept:  # abstention needs only the answer's text, so a fixed pattern re-applies
+        if not r.error:
+            r.abstained = abstained(r.answer)
     report["dropped"] = sorted(r["id"] for r in report["results"] if r["id"] not in live)
     report["results"] = [asdict(r) for r in kept]
     report["summary"] = summarise(kept)
@@ -484,6 +492,7 @@ def main() -> int:
     parser.add_argument("--label", help="results file name (default: <endpoint>-<model>)")
     parser.add_argument("--concurrency", type=int, default=2, help="the model server has 2 slots")
     parser.add_argument("--limit", type=int, help="only the first N questions of each set")
+    parser.add_argument("--ids", help="only these questions, e.g. q70,q71,u11 (re-asking a few)")
     parser.add_argument(
         "--resummarise",
         type=Path,

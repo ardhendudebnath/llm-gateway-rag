@@ -70,6 +70,7 @@ def test_specifics_ignore_citation_markers_and_list_numbering():
         "The context doesn't say which tool sends pages.",
         "This is not specified in the documents.",
         "I don't have enough information to determine the minimum password length.",
+        "The context provided does not explicitly state which cloud provider is used.",
         NO_CONTEXT_ANSWER,
     ],
 )

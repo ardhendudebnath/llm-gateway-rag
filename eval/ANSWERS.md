@@ -8,12 +8,15 @@ when they don't hold the answer? It runs against the self-hosted model, Qwen2.5-
 ```bash
 python -m eval.answer_eval --admin-token "$ADMIN_TOKEN"                 # the `local` route
 python -m eval.answer_eval --model mock --label control                 # the negative control
+python -m eval.answer_eval --endpoint agent --label agent-local         # the research agent
+python -m eval.answer_eval --ids q70,q71 --label recheck                # re-ask a few questions
 python -m eval.answer_eval --resummarise eval/answers/rag-local.json    # after a label change
 ```
 
-Raw results: [`answers/rag-local.json`](answers/rag-local.json) (every question, answer and score),
-[`answers/control.json`](answers/control.json), and the hand review,
-[`answers/rag-local.review.jsonl`](answers/rag-local.review.jsonl).
+Raw results in [`answers/`](answers/): every question, answer and score for the one-shot runs
+(`rag-local`, and its repeat `rag-local-2`), the agent (`agent-local`, and the earlier
+`agent-local-capped`), the control, and the hand review of the first run
+(`rag-local.review.jsonl`).
 
 ## Method
 
@@ -114,8 +117,12 @@ from nearby facts: "the probation period is six rotations" (new hires shadow *tw
 check can't see these, because the borrowed number is in *some* passage. Abstention is the metric
 that catches them, and it is right only 57% of the time.
 
-**5. Slow, and the prompt is why.** 23.5 s per answer is mostly the ~1,000-token prompt of five
-passages being read at ~130 tokens/s ([SELF_HOSTED.md](../loadtest/SELF_HOSTED.md)).
+**5. Slow, and the prompt is why.** 8.4 s per answer (p50) on a quiet host, mostly the
+~1,000-token prompt of five passages being read at ~130 tokens/s
+([SELF_HOSTED.md](../loadtest/SELF_HOSTED.md)). The first run measured 23.5 s, recording neither the
+host's load nor the model pod's memory; an otherwise identical repeat on a quiet host took 8.4 s.
+Later runs record the host's load beside every answer, and the model server's prompt cache was
+since found growing past its pod's memory (see the agent, below).
 
 ## What these numbers are for
 
@@ -124,12 +131,95 @@ same run answers whether the research agent's critique-and-revise loop fixes the
 errors, whether a few-shot example makes the model cite, whether fewer passages trade accuracy for
 latency, and how far a hosted model is ahead — each a re-run with one flag changed.
 
+## The research agent
+
+The same questions through `/v1/agents/research`, which plans its searches, drafts, has the model
+critique its own draft against the passages, and revises once. Does that loop fix what the
+one-shot answers got wrong?
+
+**It first had to be made to finish, and the cause took three tries to find.** The first agent
+run failed 97 of 116 questions, the second 70.
+
+- *A runaway step.* Sampling the model server's `/slots` while re-asking a failed question caught
+  one of the agent's steps 1,379 tokens into a loop when the route's 120 s timeout cut it off. None
+  of the steps capped its reply, and the client never sees those calls, so nothing could. Every
+  step now does ([`nodes.py`](../app/agents/nodes.py): plan 128, draft 512, critique 256, revise
+  512 tokens, several times what each needs), and a cut reply says so in the trace. A later trace
+  caught the critique looping on `- - - -` until its cap.
+- *Not the laptop.* The failures that remained clustered in a stretch where the host was ~80% busy.
+  Re-asking exactly those questions on a quiet host failed them again.
+- *The model server running out of memory.* llama.cpp keeps processed prompts in RAM to reuse them,
+  up to 8,192 MiB by default, inside a pod limited to 3 GiB. Over an eval's hundreds of distinct
+  prompts the cache grew until the kernel evicted the memory-mapped weights — decode fell to 1.26
+  tokens/s in the server's own log — and then OOM-killed the pod: ten times in one session. Each
+  kill dropped the requests in flight, the crawl before it produced the timeouts, and enough
+  timeouts opened the circuit for every caller. The cache is now bounded to 512 MiB
+  ([`llm.yaml`](../infra/k8s/base/llm.yaml)), and a test holds it inside the pod's limit. The
+  short benchmark in [SELF_HOSTED.md](../loadtest/SELF_HOSTED.md) never ran long enough to see it.
+
+Separately, the eval now waits out a 503 (10, 20, 30 s, past the breaker's 30 s cooldown) and
+counts the retries. Before, once the circuit opened it raced through ~60 questions in seconds,
+each refused without reaching the model, and reported availability as if it were answer quality.
+
+**Then its reviewer was turning "I don't know" into answers.** On the unanswerable questions, the
+reviewer flagged honest "the passages don't say" drafts as *unanswered*, and the revisions
+invented: "training every quarter", "multiple interviews", and once the reviewer's own word, `OK`,
+returned to the client as the answer. The critique prompt now says a justified "don't know" is
+correct and never to ask for facts the passages lack; a review with nothing to act on ends the run
+instead of forcing a blind revision; and a revision that is just `OK` is discarded.
+
+**Results**, the agent with all three fixes and the cache bounded, against a one-shot run on a
+quiet host. All 116 answered, 2 retries; the model pod peaked at 1,925 MiB of its 3 GiB and never
+restarted, against ten OOM kills before:
+
+| | One-shot | Agent |
+|---|---|---|
+| Correct, scorer | 74/102 | 69/102 |
+| Cites a passage | 3 | 5 |
+| Declines unanswerable questions | 8/14 | 8/14 |
+| Latency p50 / p95 | 8.4 s / 14 s | 28.4 s / 72 s |
+| LLM calls per answer | 1 | 3.4 |
+
+Question by question, against the noise floor of 5 flips between two identical one-shot runs:
+
+| Comparison | Correct answers | Declined unanswerable |
+|---|---|---|
+| One-shot vs its repeat (noise) | +5 / −0 | +0 / −0 |
+| One-shot vs agent | +7 / −12 | +1 / −1 |
+| Agent before vs after the review fixes (both before the memory fix) | +10 / −8 | **+5 / −1** |
+
+**6. On a 1.5B model, critique-and-revise does not beat one answer.** The agent fixed real
+errors: the right row for NG-1017 and NG-1031, the engineering manager where one-shot named the
+secondary, the 10 minutes a backlog alert has to last. It introduced about as many: NG-2005 for
+NG-2002, 180 euros a night for Paris (250 is the Paris rate), a claim that NG-2021 is not a valid
+code, "I don't know" to a question its passages answer. Of the twelve "losses", four are the
+scorer's blind spots or terse-but-right answers (a garbled but correct "No", an answer that
+*dropped* the one-shot's false clause, and two that give the value without repeating the
+question back); eight are real. A reviewer as weak as the writer adds noise in both directions,
+for 3.4 times the calls and 3.4 times the latency. Whether the loop pays with a model strong
+enough to catch its own mistakes is the question a hosted model would answer.
+
+**7. The review fixes doubled honest refusals.** Measured before the memory fix, under the same
+conditions for both: unanswerable questions declined went from 3 to 7 of 12 (+5, −1), well clear
+of the noise, while correct answers moved within it (+10, −8). With the memory fixed too, the
+agent declines 8 of 14, exactly as often as one-shot answers do, where it had declined half as
+often.
+
+**8. Some leaks remain.** The model sometimes writes *about* the draft instead of answering ("The
+draft answer is correct and does not need fixing.") or answers in the reviewer's bullet format;
+only a bare `OK` is caught.
+
+**9. Most of the failures were memory, not the agent.** Before the cache was bounded, runs lost
+70 and 97 questions, and the timeouts clustered where the model server was being squeezed. After,
+the same agent answered all 116, with the pod's memory flat at 1.7-1.9 GiB.
+
 ## Limitations
 
 - **Lexical scoring can't read negation or synonyms.** It agreed with the hand review on 99/102,
   and the three misses were all of this kind. A stronger LLM judge would close the gap; it needs a
   provider key.
-- **One model, one run, temperature 0.** Deterministic enough to compare configurations, not a
-  measure of how the model varies with sampling.
+- **Temperature 0 is not deterministic here.** Two identical runs differed on 5 of 102 questions
+  (69 and 74 correct): the model server batches its two slots together, and batched arithmetic
+  isn't bit-identical. A difference between configurations has to clear those 5 to mean anything.
 - **The corpus is mine.** 13 short documents written for these evals, with the tables that make
   identifiers hard. A real document set would score differently.
