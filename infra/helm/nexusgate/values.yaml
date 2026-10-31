@@ -62,6 +62,11 @@ securityContext:
 api:
   # Ignored while autoscaling is enabled: the HPA owns the replica count.
   replicaCount: 2
+  # A scale-down or rollout must not cut requests off. Kubernetes stops routing to a pod and
+  # signals it at the same moment, so the pod waits first; then it gets long enough to finish an
+  # answer that runs to the provider's 120 s timeout.
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 150
   resources:
     requests:
       cpu: 250m

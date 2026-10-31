@@ -14,6 +14,7 @@ from app.core.container import Services, build_services
 from app.core.logging import configure_logging
 from app.gateway.router import AllProvidersFailedError, ClientRequestError, UnknownModelError
 from app.observability.middleware import RequestContextMiddleware
+from app.rag.vector_store import VectorStoreUnavailableError
 
 
 def _error(status_code: int, type_: str, message: str, headers=None, **extra) -> JSONResponse:
@@ -57,6 +58,11 @@ def _install_error_handlers(app: FastAPI) -> None:
             headers={"Retry-After": "5"},
             attempts=[a.model_dump() for a in exc.attempts],
         )
+
+    @app.exception_handler(VectorStoreUnavailableError)
+    async def _vector_store(_: Request, exc: VectorStoreUnavailableError):
+        # A dependency outage is retryable and says so, rather than surfacing as a bare 500.
+        return _error(503, "vector_store_unavailable", str(exc), headers={"Retry-After": "5"})
 
 
 def create_app(settings: Settings | None = None, services: Services | None = None) -> FastAPI:

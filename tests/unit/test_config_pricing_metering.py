@@ -37,6 +37,20 @@ def test_the_default_route_ends_on_the_self_hosted_model_the_stack_runs():
     assert last.api_base == f"http://{service['metadata']['name']}:{port}/v1"
 
 
+def test_api_pods_outlive_their_slowest_request_when_they_are_stopped():
+    """A scale-down or rollout stops a pod mid-traffic. It must wait for the Service to stop sending
+    it requests (preStop), then have time to finish the slowest one the route table allows."""
+    routes = RoutingConfig.from_yaml(REPO_ROOT / "config" / "routes.yaml")
+    slowest = max(d.timeout_seconds or 0 for d in routes.deployments.values())
+    manifests = yaml.safe_load_all((REPO_ROOT / "infra/k8s/base/api.yaml").read_text("utf-8"))
+    (deployment,) = [m for m in manifests if m["kind"] == "Deployment"]
+    pod = deployment["spec"]["template"]["spec"]
+    pause = int(pod["containers"][0]["lifecycle"]["preStop"]["exec"]["command"][-1])
+
+    assert pause > 0
+    assert pod["terminationGracePeriodSeconds"] >= pause + slowest
+
+
 def test_the_model_servers_prompt_cache_fits_inside_its_memory_limit():
     """llama.cpp's prompt cache defaults to 8,192 MiB. Left at that inside a 3 GiB pod, it grew over
     a long eval until the pod was OOM-killed ten times. The cache, the ~1.1 GB of weights and the

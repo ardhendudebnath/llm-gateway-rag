@@ -15,9 +15,10 @@ import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+import httpx
 import numpy as np
 from qdrant_client import AsyncQdrantClient, models
-from qdrant_client.http.exceptions import UnexpectedResponse
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from app.rag.chunking import Chunk
 from app.rag.lexical import document_terms, query_terms
@@ -29,6 +30,16 @@ LEXICAL = "lexical"  # the sparse vector's name inside the collection
 RRF = "rrf"  # reciprocal rank fusion: ranks only
 DBSF = "dbsf"  # distribution-based score fusion: normalised scores
 PREFETCH_FLOOR = 20  # rows each half offers the fusion, however few are finally returned
+
+# The client keeps HTTP connections alive in a pool. When Qdrant has closed one the pool still
+# holds, the next request on it fails mid-read (httpx.ReadError, wrapped in a
+# ResponseHandlingException) although nothing is wrong: the answer eval met it once in ~120
+# searches, as a raw 500. Searches are reads, so they are retried once on a fresh connection.
+_TRANSIENT = (ResponseHandlingException, httpx.TransportError)
+
+
+class VectorStoreUnavailableError(Exception):
+    """Qdrant could not be reached twice in a row: the store is down, not a stale connection."""
 
 
 @dataclass(frozen=True)
@@ -182,16 +193,28 @@ class QdrantChunkStore:
             wait=True,
         )
 
+    async def _query(self, **kwargs) -> list[StoredChunk]:
+        """One read, retried once if the connection under it turns out to be dead."""
+        for attempt in (1, 2):
+            try:
+                result = await self._client.query_points(self.collection, **kwargs)
+                return [_stored(p) for p in result.points]
+            except _TRANSIENT as e:
+                if attempt == 2:
+                    raise VectorStoreUnavailableError(f"{type(e).__name__}: {e}") from e
+                log.warning(
+                    "qdrant read failed (%s); retrying on a new connection", type(e).__name__
+                )
+        raise AssertionError("unreachable")
+
     async def search(self, tenant_id: str, vector: np.ndarray, limit: int) -> list[StoredChunk]:
-        result = await self._client.query_points(
-            self.collection,
+        return await self._query(
             query=vector.astype(np.float32).tolist(),
             using="" if self._lexical else None,
             query_filter=_tenant_filter(tenant_id),
             limit=limit,
             with_payload=True,
         )
-        return [_stored(p) for p in result.points]
 
     async def hybrid_search(
         self,
@@ -242,8 +265,7 @@ class QdrantChunkStore:
                     limit=depth,
                 )
             )
-        result = await self._client.query_points(
-            self.collection,
+        return await self._query(
             prefetch=prefetch,
             query=models.FusionQuery(
                 fusion=models.Fusion.DBSF if fusion == DBSF else models.Fusion.RRF
@@ -252,7 +274,6 @@ class QdrantChunkStore:
             limit=limit,
             with_payload=True,
         )
-        return [_stored(p) for p in result.points]
 
     async def ping(self) -> None:
         await self._client.collection_exists(self.collection)

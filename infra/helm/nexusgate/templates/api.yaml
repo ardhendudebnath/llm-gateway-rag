@@ -32,6 +32,8 @@ spec:
       {{- end }}
       securityContext:
         {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      # In-flight requests finish before a pod goes: an answer can take up to the provider timeout.
+      terminationGracePeriodSeconds: {{ .Values.api.terminationGracePeriodSeconds }}
       initContainers:
         {{- include "nexusgate.waitForDeps" . | nindent 8 }}
       containers:
@@ -46,6 +48,11 @@ spec:
                 name: {{ include "nexusgate.configName" . }}
             - secretRef:
                 name: {{ include "nexusgate.secretName" . }}
+          # Wait out the endpoint removal before SIGTERM, so no request reaches a closing server.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "{{ .Values.api.preStopSleepSeconds }}"]
           # Loading the embedding and reranking models takes a few seconds: up to 60 s of start-up
           # before liveness applies.
           startupProbe:

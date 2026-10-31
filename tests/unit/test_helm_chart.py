@@ -199,6 +199,22 @@ def test_the_autoscaler_owns_the_replica_count_when_it_is_on():
 
 
 @needs_helm
+def test_api_pods_drain_before_they_are_stopped():
+    """The chart keeps step with the base stack: pause before SIGTERM, then long enough to finish
+    an answer that runs to the provider's 120 s timeout."""
+    (api,) = [
+        d
+        for d in by_kind(objects(*SECRETS), "Deployment")
+        if d["metadata"]["name"].endswith("-api")
+    ]
+    pod = api["spec"]["template"]["spec"]
+    (container,) = pod["containers"]
+
+    assert container["lifecycle"]["preStop"]["exec"]["command"] == ["sleep", "5"]
+    assert pod["terminationGracePeriodSeconds"] >= 5 + 120
+
+
+@needs_helm
 def test_a_single_replica_gets_no_disruption_budget():
     """minAvailable 1 on one replica would block every node drain forever."""
     docs = objects(

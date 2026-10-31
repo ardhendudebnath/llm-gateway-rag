@@ -22,6 +22,10 @@ spec:
         runAsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      # Let in-flight requests finish when a pod goes, on a scale-down or a rollout: a RAG answer or
+      # an agent step can take up to the provider's 120 s timeout on CPU, and Kubernetes would
+      # otherwise kill the pod after the default 30 s, mid-answer.
+      terminationGracePeriodSeconds: 150
       initContainers:
         # The app creates the RediSearch index and the Qdrant collection at startup, so wait for
         # both instead of crash-looping until they are up.
@@ -62,6 +66,13 @@ spec:
                 name: nexusgate-config
             - secretRef:
                 name: nexusgate-secrets
+          # Kubernetes takes a terminating pod out of the Service and sends it SIGTERM at the same
+          # moment, so for a few seconds requests still arrive at a server that has stopped
+          # accepting them. Waiting before the signal lets the endpoint removal reach every node.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
           # Loading the embedding and reranking models takes a few seconds; give startup up to
           # 60s before liveness applies.
           startupProbe:
