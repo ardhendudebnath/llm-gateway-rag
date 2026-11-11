@@ -109,6 +109,7 @@ hybrid retrieval solved for search, reappearing in generation.
 
 **3. It almost never cites.** 4 answers in 102 carry a `[n]`, though the prompt asks for one on
 every claim. Anything that verifies an answer through its citations cannot rely on this model.
+Prompting it harder makes it cite but answer worse ([below](#making-it-cite)).
 
 **4. It doesn't invent numbers, but it borrows them.** No answer contained a number or identifier
 absent from its passages. Yet it answered 6 of 14 unanswerable questions, 3 by assembling a claim
@@ -212,6 +213,62 @@ only a bare `OK` is caught.
 **9. Most of the failures were memory, not the agent.** Before the cache was bounded, runs lost
 70 and 97 questions, and the timeouts clustered where the model server was being squeezed. After,
 the same agent answered all 116, with the pod's memory flat at 1.7-1.9 GiB.
+
+## Making it cite
+
+One-shot answers cite a passage 3 times in 102. Can the prompt fix that? Three variants of the RAG
+system prompt, each a full re-run of the eval against the 74/102 one-shot run above. The rule was
+fixed before any of them ran: adopt the variant that cites most, **provided** correct answers stay
+at 69 or above (74 minus the noise floor of 5) and declined unanswerable questions drop by at most
+one (7 of 14 or better). Otherwise adopt none.
+
+- **B**, a reminder after the passages: "Answer from these passages only, and end each sentence
+  with the number of the passage it comes from", plus an inline example sentence about a page size.
+- **B′**, the same reminder without the example. Added after B's results, to separate the
+  reminder's effect from the example's; it was not in the original plan.
+- **C**, B′'s reminder plus a worked example before the passages: two made-up passages, a question,
+  and a cited answer, labelled as unrelated to the real ones.
+
+| | Baseline | B | B′ | C |
+|---|---|---|---|---|
+| Correct, scorer | 74/102 | 57 | 62 | 60 |
+| vs baseline, question by question | | +2 / −19 | +3 / −15 | +3 / −17 |
+| Cites a passage | 3 | 32 | 78 | **93** |
+| Cites a passage holding the evidence | 3 | 15 | **67** | 51 |
+| Number or identifier found in no passage | 0 | 8 | 0 | 0 |
+| Declines unanswerable questions | 8/14 | 2/14 | 6/12 | 9/14 |
+| Answers that are only a citation, e.g. `[1]` | 0 | 0 | 4 | 1 |
+| Errors | 0 | 0 | 2 | 0 |
+
+B′'s two errors were the gateway's, not the model's (a 500 from a dead Qdrant connection and a
+request dropped by a scale-down). Both are fixed, and are why that run has 12 unanswerable
+questions. Latency is left out: the host's load differed between runs by more than the prompts did.
+
+**No variant passes, so the prompt is unchanged.** All three fail on correct answers, and B on
+declines too. Even counting C's three answers the scorer misread as right (a correct paraphrase,
+and two correct "No"s it couldn't read) it reaches 63, still below 69.
+
+**10. The inline example was copied verbatim.** 17 of B's answers are "The default page size is
+50 items [2]." whatever the question. Every one of its answers with a number found in no passage
+is that sentence, and it took the place of "I don't know" on 7 of the 14 unanswerable questions.
+C's labelled worked example was copied by none.
+
+**11. Citing costs answers, most on terse questions.** "End each sentence with a passage number"
+turns answers into one short sentence. Of C's 17 losses, 7 state a wrong fact, 3 keep half of a
+two-part answer ("acknowledge within 5 minutes", without the 15 minutes to reach a laptop), 4
+collapse to an identifier or a bare citation (`EMBED_MAX_QUEUE [3]` for "how many embedding calls
+may wait"), and 3 are the scorer's misreadings. Bare-identifier questions fall from 44% correct to
+22% under both B′ and C.
+
+**12. More citations are not better citations.** C attaches a number to 93 answers, but only 51
+cite a passage that holds the evidence; B′ cites less and is right more (67). The worked example
+taught the model to write a number, not to choose it.
+
+On this model the citation markers in an answer can't be trusted either way: absent without
+prompting, often wrong with it. The `/v1/rag/answer` response already returns every retrieved
+passage with a `cited` flag, so a client can show the five passages as sources, rather than rely
+on the markers. Whether a stronger model cites without losing accuracy is a re-run on a hosted
+route.
 
 ## Limitations
 
