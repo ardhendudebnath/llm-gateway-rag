@@ -37,6 +37,47 @@ def test_the_default_route_ends_on_the_self_hosted_model_the_stack_runs():
     assert last.api_base == f"http://{service['metadata']['name']}:{port}/v1"
 
 
+def test_the_self_hosted_models_address_comes_from_the_environment(monkeypatch):
+    """A Helm release names the model's Service after itself, so the chart passes its address in
+    NEXUSGATE_LLM_URL; unset or empty, the base stack's Service is the default."""
+    path = REPO_ROOT / "config" / "routes.yaml"
+    monkeypatch.setenv("NEXUSGATE_LLM_URL", "http://rel-nexusgate-llm:8080/v1")
+    assert RoutingConfig.from_yaml(path).deployments["local-qwen"].api_base == (
+        "http://rel-nexusgate-llm:8080/v1"
+    )
+
+    monkeypatch.setenv("NEXUSGATE_LLM_URL", "")
+    assert RoutingConfig.from_yaml(path).deployments["local-qwen"].api_base == (
+        "http://llm:8080/v1"
+    )
+
+
+def test_a_reference_with_no_value_and_no_default_is_refused(tmp_path, monkeypatch):
+    monkeypatch.delenv("NEXUSGATE_TEST_UNSET", raising=False)
+    path = tmp_path / "routes.yaml"
+    path.write_text(
+        "routes:\n  r:\n    - {name: d, provider: litellm, model: m, "
+        "api_base: '${NEXUSGATE_TEST_UNSET}'}\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="NEXUSGATE_TEST_UNSET"):
+        RoutingConfig.from_yaml(path)
+
+
+def test_a_route_table_posted_to_the_admin_api_is_taken_literally(monkeypatch):
+    """The environment holds the deployment's secrets: a posted table must not be able to put
+    one in a URL the gateway then calls."""
+    monkeypatch.setenv("NEXUSGATE_JWT_SECRET", "s" * 40)
+    text = (
+        "routes:\n  r:\n    - {name: d, provider: litellm, model: m, "
+        "api_base: 'http://x.example/${NEXUSGATE_JWT_SECRET}'}\n"
+    )
+
+    api_base = RoutingConfig.from_text(text).deployments["d"].api_base
+    assert api_base == "http://x.example/${NEXUSGATE_JWT_SECRET}"
+
+
 def test_api_pods_outlive_their_slowest_request_when_they_are_stopped():
     """A scale-down or rollout stops a pod mid-traffic. It must wait for the Service to stop sending
     it requests (preStop), then have time to finish the slowest one the route table allows."""

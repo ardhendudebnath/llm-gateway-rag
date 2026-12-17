@@ -4,6 +4,14 @@ The API starts once Redis and Qdrant answer and its models have loaded (about a 
 
   kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "nexusgate.componentName" (dict "root" . "component" "api") }}
 
+{{- if .Values.llm.enabled }}
+
+The self-hosted model answers the `local` route, and the `default` route when no provider does,
+once its ~2 GB image is pulled and the model has loaded:
+
+  kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "nexusgate.componentName" (dict "root" . "component" "llm") }}
+{{- end }}
+
 {{- if .Values.ingress.enabled }}
 
 It is served at:

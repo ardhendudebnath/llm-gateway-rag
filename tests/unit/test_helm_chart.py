@@ -14,11 +14,13 @@ import pytest
 import yaml
 
 from app import __version__
+from app.gateway.routing_config import RoutingConfig
 
 ROOT = Path(__file__).resolve().parents[2]
 CHART = ROOT / "infra" / "helm" / "nexusgate"
 BASE_CONFIG = ROOT / "infra" / "k8s" / "base" / "config"
 CI_VALUES = CHART / "ci" / "test-values.yaml"
+WITH_LLM = ["--set", "llm.enabled=true"]
 
 needs_helm = pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 
@@ -54,6 +56,11 @@ def by_kind(docs: list[dict], kind: str) -> list[dict]:
 def config_of(docs: list[dict]) -> dict:
     (config,) = [d for d in by_kind(docs, "ConfigMap") if d["metadata"]["name"].endswith("-config")]
     return config["data"]
+
+
+def component(docs: list[dict], kind: str, name: str) -> dict:
+    (found,) = [d for d in by_kind(docs, kind) if d["metadata"]["name"] == f"rel-nexusgate-{name}"]
+    return found
 
 
 @pytest.mark.parametrize(
@@ -105,12 +112,13 @@ def test_the_default_install_has_everything_it_needs_and_nothing_optional():
     docs = objects(*SECRETS)
     kinds = sorted(d["kind"] for d in docs)
 
-    assert kinds.count("Deployment") == 2, "api and worker"
+    assert kinds.count("Deployment") == 2, "api and worker; the self-hosted model is opt-in"
     assert kinds.count("StatefulSet") == 2, "bundled redis and qdrant"
     assert kinds.count("HorizontalPodAutoscaler") == 1, "the api's; the worker's needs an adapter"
     assert "PodDisruptionBudget" in kinds
     for optional in ("Ingress", "ServiceMonitor", "PrometheusRule"):
         assert optional not in kinds, f"{optional} must be opt-in"
+    assert "NEXUSGATE_LLM_URL" not in config_of(docs)
 
 
 @needs_helm
@@ -120,6 +128,53 @@ def test_a_default_install_pulls_the_published_image_of_its_own_release():
 
     assert images == {f"ghcr.io/ardhendudebnath/nexusgate-api:{__version__}"}
 
+    deployments = by_kind(objects(*SECRETS, *WITH_LLM), "Deployment")
+    images = {c["image"] for d in deployments for c in d["spec"]["template"]["spec"]["containers"]}
+    assert f"ghcr.io/ardhendudebnath/nexusgate-llm:{__version__}" in images, "released together"
+
+
+@needs_helm
+def test_the_api_finds_the_self_hosted_model_the_chart_runs(monkeypatch):
+    """The route table names the model's address by NEXUSGATE_LLM_URL. The chart must set it to
+    the Service it renders, or `local` reaches nothing and `default` loses its keyless fallback."""
+    docs = objects(*SECRETS, *WITH_LLM)
+    service = component(docs, "Service", "llm")
+    url = config_of(docs)["NEXUSGATE_LLM_URL"]
+
+    port = service["spec"]["ports"][0]["port"]
+    assert url == f"http://{service['metadata']['name']}:{port}/v1"
+    monkeypatch.setenv("NEXUSGATE_LLM_URL", url)
+    routes = RoutingConfig.from_yaml(ROOT / "config" / "routes.yaml")
+    assert routes.routes["local"][0].api_base == url
+    assert routes.routes["default"][-1].api_base == url
+
+
+@needs_helm
+def test_a_model_address_set_in_config_wins():
+    docs = objects(*SECRETS, *WITH_LLM, "--set", "config.NEXUSGATE_LLM_URL=http://gpu.example/v1")
+
+    assert config_of(docs)["NEXUSGATE_LLM_URL"] == "http://gpu.example/v1"
+
+
+@needs_helm
+def test_the_charts_model_server_runs_as_the_base_stacks_does():
+    """Threads, slots, context, the prompt cache's bound, probes and resources: the base stack's
+    settings are the measured ones (loadtest/SELF_HOSTED.md, eval/ANSWERS.md). Two copies of them
+    is what drifts silently."""
+    base = yaml.safe_load_all((ROOT / "infra/k8s/base/llm.yaml").read_text(encoding="utf-8"))
+    (base_deployment,) = [m for m in base if m["kind"] == "Deployment"]
+    (expected,) = base_deployment["spec"]["template"]["spec"]["containers"]
+    deployment = component(objects(*SECRETS, *WITH_LLM), "Deployment", "llm")
+    (container,) = deployment["spec"]["template"]["spec"]["containers"]
+
+    for key in ("env", "ports", "startupProbe", "readinessProbe", "livenessProbe", "resources"):
+        assert container[key] == expected[key], key
+    assert container["securityContext"] == expected["securityContext"]
+    pod_context = deployment["spec"]["template"]["spec"]["securityContext"]
+    base_context = base_deployment["spec"]["template"]["spec"]["securityContext"]
+    for key in ("runAsNonRoot", "runAsUser", "runAsGroup"):
+        assert pod_context[key] == base_context[key]
+
 
 @needs_helm
 def test_every_optional_piece_renders_when_switched_on():
@@ -127,6 +182,7 @@ def test_every_optional_piece_renders_when_switched_on():
     kinds = {d["kind"] for d in docs}
 
     assert {"Ingress", "ServiceMonitor", "PrometheusRule"} <= kinds
+    assert component(docs, "Deployment", "llm")
     hpas = {d["metadata"]["name"] for d in by_kind(docs, "HorizontalPodAutoscaler")}
     assert hpas == {"rel-nexusgate-api", "rel-nexusgate-worker"}, "the worker's is opt-in"
     (worker_hpa,) = [d for d in by_kind(docs, "HorizontalPodAutoscaler") if "worker" in str(d)]
@@ -236,7 +292,7 @@ def test_changing_config_rolls_the_pods():
 
 @needs_helm
 def test_every_container_runs_without_root_or_privilege_escalation():
-    docs = objects(*SECRETS)
+    docs = objects("-f", str(CI_VALUES))
     for deployment in by_kind(docs, "Deployment"):
         spec = deployment["spec"]["template"]["spec"]
         assert spec["securityContext"]["runAsNonRoot"] is True

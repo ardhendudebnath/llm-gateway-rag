@@ -1,0 +1,101 @@
+{{- if .Values.llm.enabled }}
+{{- $component := dict "root" . "component" "llm" }}
+# The self-hosted model: llama.cpp's OpenAI-compatible server with Qwen2.5-1.5B-Instruct baked into
+# the image, on CPU. The API finds it through NEXUSGATE_LLM_URL, which config/routes.yaml reads for
+# the `local-qwen` deployment.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "nexusgate.componentName" $component }}
+  labels:
+    {{- include "nexusgate.labels" . | nindent 4 }}
+    app.kubernetes.io/component: llm
+spec:
+  replicas: {{ .Values.llm.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "nexusgate.selectorLabels" $component | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "nexusgate.labels" . | nindent 8 }}
+        app.kubernetes.io/component: llm
+      {{- with .Values.llm.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: llm
+          image: {{ printf "%s:%s" .Values.llm.image.repository (default .Chart.AppVersion .Values.llm.image.tag) }}
+          imagePullPolicy: {{ .Values.llm.image.pullPolicy }}
+          # llama-server reads its settings from LLAMA_ARG_* variables; the image sets the model,
+          # its alias and the port.
+          env:
+            - name: LLAMA_ARG_THREADS
+              value: {{ .Values.llm.threads | quote }}
+            - name: LLAMA_ARG_N_PARALLEL
+              value: {{ .Values.llm.parallel | quote }}
+            - name: LLAMA_ARG_CTX_SIZE
+              value: {{ .Values.llm.contextSize | quote }}
+            - name: LLAMA_ARG_CACHE_RAM
+              value: {{ .Values.llm.cacheRamMiB | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          # /health answers 503 while the model loads and 200 once it can serve.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.llm.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+      {{- with .Values.llm.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.llm.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.llm.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "nexusgate.componentName" $component }}
+  labels:
+    {{- include "nexusgate.labels" . | nindent 4 }}
+    app.kubernetes.io/component: llm
+spec:
+  selector:
+    {{- include "nexusgate.selectorLabels" $component | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- end }}

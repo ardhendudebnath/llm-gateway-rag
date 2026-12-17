@@ -25,31 +25,35 @@ is the way to run it on a cluster you don't own end to end.
 | Worker autoscaling | on, with prometheus-adapter bundled | off by default: it needs an adapter serving the queue-depth metric, which is cluster-specific |
 | PodDisruptionBudget | none | on for the API, so a node drain can't evict every replica at once |
 | Config changes | roll pods via hashed ConfigMap names | roll pods via a checksum annotation |
-| Self-hosted model | runs (Qwen2.5-1.5B on llama.cpp, the `local` route) | not shipped yet: `local` has nothing behind it, and `default` has no keyless fallback |
+| Self-hosted model | always runs (Qwen2.5-1.5B on llama.cpp, the `local` route) | `llm.enabled=true`, with the same settings (a test holds them equal). Off by default: it wants up to 4 cores and 3 GiB, and without it `local` has nothing behind it and `default` has no keyless fallback |
 
 ## Releases
 
-A release tag `vX.Y.Z` publishes the image and then this chart, both as `X.Y.Z`:
+A release tag `vX.Y.Z` publishes the images and then this chart, all as `X.Y.Z`:
 
 | | Published to | Tags |
 |---|---|---|
 | Chart | `oci://ghcr.io/ardhendudebnath/charts/nexusgate` | `X.Y.Z` from each release tag |
-| Image | `ghcr.io/ardhendudebnath/nexusgate-api` | `X.Y.Z`, `X.Y`, `latest` from each release tag; `main` and `sha-<commit>` from every push to main |
+| API image (the workers run it too) | `ghcr.io/ardhendudebnath/nexusgate-api` | `X.Y.Z`, `X.Y`, `latest` from each release tag; `main` and `sha-<commit>` from every push to main |
+| Model image | `ghcr.io/ardhendudebnath/nexusgate-llm` | the same |
 
 The chart's `version`, its `appVersion` and the app's version are one number, held equal by a test,
-and CI refuses a release tag that disagrees with it. The chart's default image tag is its
-`appVersion`, so a chart always installs the image built from its own release, and it is published
-only after that image is. To track `main` instead, set `image.tag=main` with `pullPolicy: Always`,
+and CI refuses a release tag that disagrees with it. The chart's default image tags are its
+`appVersion`, so a chart always installs the images built from its own release, and it is published
+only after they are. To track `main` instead, set `image.tag=main` with `pullPolicy: Always`,
 since that tag moves.
 
 Before an image is pushed, [`scripts/check_image.py`](../../../scripts/check_image.py) runs the
-image the way this chart runs it: it renders the chart and starts the bundled Redis Stack and
-Qdrant, the dependency wait, the API and a worker in one Podman pod, each with the environment,
-command, user and security context the chart gives it, then runs the smoke test against the API.
-Anyone can run it against any tag:
+image the way this chart runs it. For the API it renders the chart and starts the bundled Redis
+Stack and Qdrant, the dependency wait, the API and a worker in one Podman pod, each with the
+environment, command, user and security context the chart gives it, then runs the smoke test
+against the API. For the model it starts the chart's model server the same way, waits for it to
+load, and asks it a question under the model name the route table sends. Anyone can run it against
+any tag:
 
 ```bash
 python scripts/check_image.py ghcr.io/ardhendudebnath/nexusgate-api:0.2.0
+python scripts/check_image.py ghcr.io/ardhendudebnath/nexusgate-llm:X.Y.Z --component llm
 ```
 
 CI scans the image first, and refuses one with a HIGH or CRITICAL vulnerability that has a fix.
@@ -63,13 +67,17 @@ gh attestation verify oci://ghcr.io/ardhendudebnath/nexusgate-api:0.2.3 \
   --repo ardhendudebnath/llm-gateway-rag --predicate-type https://cyclonedx.org/bom   # SBOM
 ```
 
+The model image is verified the same way, as `nexusgate-llm`, from the first release that
+publishes it.
+
 Both attestations start at 0.2.3. 0.2.2's image passed the scan and was published, and its
 provenance was signed and stored with GitHub, so the first command above verifies it. But pushing
 that attestation to the registry found no credentials, so 0.2.2 has nothing in the registry
 (`--bundle-from-oci` fails), no SBOM attestation, and no chart.
 
 To run a local build on kind instead, load it (`kind load image-archive`) and set
-`image.repository=localhost/nexusgate-api` and `image.tag=dev`.
+`image.repository=localhost/nexusgate-api` and `image.tag=dev` (for the model,
+`llm.image.repository=localhost/nexusgate-llm` and `llm.image.tag=dev`).
 
 ## Secrets
 
@@ -107,6 +115,27 @@ The semantic cache's `redisearch` index needs Redis Stack's Query Engine. On pla
 `config.NEXUSGATE_CACHE_INDEX_BACKEND: bruteforce`. Disabling a datastore without an `externalUrl`
 is refused at render time rather than producing pods that cannot start.
 
+## Self-hosted model
+
+```yaml
+llm:
+  enabled: true
+```
+
+That runs Qwen2.5-1.5B-Instruct, 4-bit, on llama.cpp: CPU only, weights baked into the image, so
+the pod needs no internet access to start. The `local` route sends to it, and `default` falls back
+to it when the paid providers fail, so the gateway answers with no provider key at all. The route
+table finds it through `NEXUSGATE_LLM_URL`, which the chart sets to the Service it renders. The
+API's pods restart when it changes, because they read the route table at start-up. To use a model
+server you already run, put its OpenAI-compatible address in `config.NEXUSGATE_LLM_URL` instead.
+It wins over the chart's, and has to serve the model name the route table sends.
+
+Threads, slots, context size and the prompt cache's bound default to what the base stack measured
+([`loadtest/SELF_HOSTED.md`](../../../loadtest/SELF_HOSTED.md)), and a test fails if they drift
+apart. The cache bound is not optional tuning: at llama.cpp's default the pod was OOM-killed ten
+times in one long eval ([`eval/ANSWERS.md`](../../../eval/ANSWERS.md#the-research-agent)). Raise
+`llm.cacheRamMiB` only with `llm.resources.limits.memory`.
+
 ## Monitoring
 
 ```yaml
@@ -141,7 +170,8 @@ shared across replicas.
 - `tests/unit/test_helm_chart.py` renders the chart and checks what it produces and what it refuses:
   missing or short secrets, a disabled datastore with nowhere to point, the HPA owning the replica
   count, no disruption budget on a single replica, config changes rolling the pods, non-root
-  containers everywhere, and a default install pulling the image of its own release.
+  containers everywhere, a default install pulling the images of its own release, the API's route
+  table pointing at the model's Service, and the model server's settings matching the base stack's.
 - CI lints it and validates every rendered object with `kubeconform -strict`, including the Prometheus
   Operator CRDs, with every optional piece switched on (`ci/test-values.yaml`).
 - Every image CI builds is run as the chart runs it and smoke-tested before it can be published
@@ -149,3 +179,7 @@ shared across replicas.
 - It has been installed into a kind cluster with its defaults and passed the full
   [`smoke test`](../../../scripts/smoke_test.py): chat, caching, fallback, shared breaker state,
   streaming, canary rollout, RAG ingestion through the workers, search, answers and the agent.
+  Installed again with `llm.enabled=true`, it passed the same test plus its self-hosted checks
+  (`--self-hosted`): a checked answer, streaming with the model's own token counts, $0 metering, a
+  RAG answer and an agent run on the `local` route. All seven completions reached the release's
+  model pod, and none reached the base stack's `llm` Service running in the same cluster.

@@ -16,6 +16,11 @@ ARG MODEL_SHA256=6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407
 ADD --chmod=644 https://huggingface.co/${MODEL_REPO}/resolve/${MODEL_REVISION}/${MODEL_FILE} /models/model.gguf
 RUN echo "${MODEL_SHA256}  /models/model.gguf" | sha256sum -c -
 
+# Security fixes released since the base image was built. It shipped with fixable HIGH findings
+# (glibc, OpenSSL, dbus, apt), and CI refuses to publish an image with a fixable HIGH or CRITICAL
+# vulnerability. After the weights, so taking new fixes rebuilds this small layer, not the 1 GB one.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+
 # llama-server reads its settings from LLAMA_ARG_* variables; the Deployment adds the ones that
 # depend on the hardware it is given (threads, parallel slots, context size).
 ENV LLAMA_ARG_MODEL=/models/model.gguf \

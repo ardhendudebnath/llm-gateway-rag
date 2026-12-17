@@ -179,17 +179,19 @@ helm install nexusgate oci://ghcr.io/ardhendudebnath/charts/nexusgate \
 ```
 
 That installs the newest release; `--version X.Y.Z` pins one, and `infra/helm/nexusgate` from a
-clone works the same. The [chart](infra/helm/nexusgate) installs the API and workers, bundles Redis
-and Qdrant or points at managed ones, and hands monitoring to the cluster's own Prometheus Operator
-instead of shipping a second Prometheus. It refuses to install without secrets rather than
+clone works the same. The [chart](infra/helm/nexusgate) installs the API and workers, and with
+`--set llm.enabled=true` the self-hosted model, so `local` and the keyless fallback of `default` work
+there too. It bundles Redis and Qdrant or points at managed ones, and hands monitoring to the
+cluster's own Prometheus Operator instead of shipping a second Prometheus. It refuses to install without secrets rather than
 inventing them. [Its README](infra/helm/nexusgate/README.md) covers what differs from the laptop
 stack and why.
 
-Each release tag publishes the chart and the image together under one version, and the chart pulls
-the image of its own release. No image is published until it has run the way the chart runs it —
-production settings, real Redis Stack, Qdrant and a worker, non-root on a read-only filesystem —
-and passed the smoke test ([`scripts/check_image.py`](scripts/check_image.py)), and no chart is
-published until its image is.
+Each release tag publishes the chart and its two images (the API's and the model's) together under
+one version, and the chart pulls the images of its own release. No image is published until it has
+run the way the chart runs it, with production settings, non-root on a read-only filesystem
+([`scripts/check_image.py`](scripts/check_image.py)): the API passes the smoke test against real
+Redis Stack, Qdrant and a worker, and the model loads and answers. No chart is published until its
+images are.
 
 ### 4. Local development (no cluster)
 
@@ -390,8 +392,8 @@ actually produced a token, and after that the choice is locked in.
 - **Job counters live in Redis**, because the worker has no `/metrics` endpoint. The API publishes queue depth, dead-letter depth and per-outcome totals when Prometheus scrapes it, whichever process ran the job.
 
 **A self-hosted model, so the gateway answers without an API key.** The `local` route is Qwen2.5-1.5B-Instruct, 4-bit (Q4_K_M), served on CPU by llama.cpp's OpenAI-compatible server, and it is the last fallback of `default`: with no keys configured, `default` still answers once the paid providers fail and their breakers open.
-- **Its own image, weights baked in** ([`Containerfile.llm`](Containerfile.llm)): pinned to a model-repository revision and checked against its SHA-256 at build time, so pods start without internet access and every replica serves the same file. Non-root, read-only root filesystem, Ready in ~7 s.
-- **Through the same adapter as the paid providers**, so it gets fallback, circuit breaking, streaming with the server's own token counts, and metering — as self-hosted, at $0, counted apart from paid calls in `/v1/usage`. A test holds the route table's address for it to the Kubernetes Service, which lives in another file.
+- **Its own image, weights baked in** ([`Containerfile.llm`](Containerfile.llm)): pinned to a model-repository revision and checked against its SHA-256 at build time, so pods start without internet access and every replica serves the same file. Non-root, read-only root filesystem, Ready in ~7 s. CI scans, runs and publishes it next to the API image, and the Helm chart runs it with `llm.enabled=true`.
+- **Through the same adapter as the paid providers**, so it gets fallback, circuit breaking, streaming with the server's own token counts, and metering — as self-hosted, at $0, counted apart from paid calls in `/v1/usage`. The route table reads its address from `NEXUSGATE_LLM_URL`, defaulting to the base stack's Service; a Helm release names its Service after itself and sets the variable. Tests hold both addresses to the Services that are actually rendered.
 - **Measured** ([SELF_HOSTED.md](loadtest/SELF_HOSTED.md)): 0.2 s to first token and 25–28 tokens/s for one short request, and ~35–40 tokens/s per 4-core pod, reached at 2 concurrent requests; beyond that, requests queue for a slot. But a RAG prompt of ~1,000 tokens takes 7–9 s to read before the first word: on a CPU, prompt size sets RAG latency, not decoding. Getting numbers worth quoting took gating the benchmark on the whole laptop's load, not just the cluster's — the same request ran 10× slower while something outside the cluster kept the host 98% busy.
 - **Its prompt cache is bounded, or a long run kills it.** llama.cpp keeps processed prompts in RAM for reuse, up to 8,192 MiB by default, inside a 3 GiB pod. The benchmark was too short to notice; the agent eval's hundreds of distinct prompts grew the cache until the kernel evicted the memory-mapped weights (decode fell to ~1 token/s) and then OOM-killed the pod, ten times in one session — which surfaced as timeouts and an open circuit, not as memory. It is now bounded to 512 MiB, and a test keeps it inside the limit.
 - **It answers well, but it doesn't cite.** On the [answer eval](eval/ANSWERS.md) it answers 77.5% of 102 questions correctly — 89% of paraphrases, half of bare identifiers, where it reads a neighbouring table row — and cites a passage in 4 of them, though the prompt asks for it every time. It invents no numbers, but it does assemble wrong claims from nearby facts, and declines only 8 of 14 questions the corpus can't answer.
@@ -477,7 +479,7 @@ Eight weekly milestones, following the project spec:
 | — | Beyond the roadmap: canary rollout of provider changes (§10) | ✅ [`app/gateway/rollout.py`](app/gateway/rollout.py): weighted traffic split with automatic rollback |
 | — | Beyond the roadmap: streaming responses | ✅ SSE with fallback decided before the first token, and a breaker that waits for the whole stream |
 | — | Beyond the roadmap: circuit state shared across replicas | ✅ [`app/gateway/breaker_cluster.py`](app/gateway/breaker_cluster.py): pooled failures, adopted state, one probe per cooldown |
-| — | Beyond the roadmap: a Helm chart for real clusters | ✅ [`infra/helm/nexusgate`](infra/helm/nexusgate): external datastores, Prometheus Operator monitoring, refuses to install without secrets; chart and image published to ghcr.io together on each release, the image only after running it as the chart does and passing a vulnerability scan, with signed provenance and SBOM |
+| — | Beyond the roadmap: a Helm chart for real clusters | ✅ [`infra/helm/nexusgate`](infra/helm/nexusgate): external datastores, Prometheus Operator monitoring, the self-hosted model as an option, refuses to install without secrets; chart and images published to ghcr.io together on each release, each image only after running it as the chart does and passing a vulnerability scan, with signed provenance and SBOM |
 | — | Beyond the roadmap: a quantized self-hosted model (§10) | ✅ Qwen2.5-1.5B-Instruct, 4-bit, on llama.cpp ([`Containerfile.llm`](Containerfile.llm)): the `local` route, the last fallback of `default`, metered as self-hosted ([measured](loadtest/SELF_HOSTED.md)) |
 | — | Beyond the roadmap: evaluating answers, not just retrieval | ✅ [`eval/answer_eval.py`](eval/answer_eval.py): correctness, citations, made-up specifics and abstention, end to end through the API, with a negative control and a hand review ([results](eval/ANSWERS.md)) |
 | — | Beyond the roadmap: hybrid retrieval (§4.4 lists vector search only) | ✅ [`app/rag/lexical.py`](app/rag/lexical.py): BM25 sparse vectors fused with the dense ones in Qdrant, and an eval set hard enough to show the difference |
@@ -487,7 +489,6 @@ Eight weekly milestones, following the project spec:
 - An LLM judge for the [answer eval](eval/ANSWERS.md). Its deterministic scoring agrees with a hand review on 99/102, and the three misses are all things lexical matching can't read — a synonym, and two negations. A judge stronger than the model being judged needs a provider key.
 - Run the [agent eval](eval/ANSWERS.md#the-research-agent) against a hosted model. On the 1.5B self-hosted one, critique-and-revise doesn't beat a single answer: a reviewer as weak as the writer fixes some errors and introduces as many. Whether the loop pays with a model strong enough to catch its own mistakes needs a provider key.
 - Re-run the [citation prompts](eval/ANSWERS.md#making-it-cite) on a hosted model. On the 1.5B one, every prompt that made it cite cost correct answers; a stronger model may cite without paying for it, and the same rule decides.
-- Put the self-hosted model in the Helm chart. It runs in the kind stack only, so on a Helm install the `local` route has nothing behind it.
 - Fewer, shorter passages when the self-hosted model answers: reading a ~1,000-token RAG prompt is 7–9 s of its latency on a CPU.
 - A model-comparison harness that feeds back into route ordering.
 - GPU inference, to lower the RAG latency floor. A smaller reranker was the CPU-only lever, and it

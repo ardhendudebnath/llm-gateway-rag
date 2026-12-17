@@ -7,6 +7,8 @@ secrets:
 worker:
   autoscaling:
     enabled: true
+llm:
+  enabled: true
 ingress:
   enabled: true
   className: nginx

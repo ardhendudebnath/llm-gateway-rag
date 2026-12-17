@@ -152,6 +152,42 @@ qdrant:
     size: 2Gi
     storageClass: ""
 
+# The self-hosted model: llama.cpp serving Qwen2.5-1.5B-Instruct (4-bit) on CPU, with the weights
+# baked into the image (Containerfile.llm). The `local` route sends to it and the `default` route
+# falls back to it last, so with it the gateway answers with no provider key at all. Off by default:
+# it wants up to 4 cores and 3 GiB of its own, and its image is ~2 GB.
+llm:
+  enabled: false
+  image:
+    # Published with each release next to the API image, under the same tags; the tag defaults to
+    # the chart's appVersion. A local build loaded into kind:
+    #   --set llm.image.repository=localhost/nexusgate-llm --set llm.image.tag=dev
+    repository: ghcr.io/ardhendudebnath/nexusgate-llm
+    tag: "" # defaults to the chart's appVersion
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  # Threads match the CPU limit: more threads than cores only adds contention.
+  threads: 4
+  # Requests decoded at once. They share the context window: 4,096 tokens each, enough for a RAG
+  # prompt with its passages.
+  parallel: 2
+  contextSize: 8192
+  # llama.cpp keeps processed prompts in RAM to reuse them, 8,192 MiB by default. Over an eval's
+  # hundreds of distinct prompts that outgrew a 3 GiB pod, which was OOM-killed ten times in one
+  # session. Next to ~1.1 GB of weights and the slots' KV cache, 512 fits.
+  cacheRamMiB: 512
+  resources:
+    requests:
+      cpu: "2"
+      memory: 2Gi
+    limits:
+      cpu: "4"
+      memory: 3Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
 ingress:
   enabled: false
   className: ""

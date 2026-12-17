@@ -8,6 +8,11 @@ data:
   NEXUSGATE_REDIS_URL: {{ include "nexusgate.redisUrl" . | quote }}
   NEXUSGATE_QDRANT_URL: {{ include "nexusgate.qdrantUrl" . | quote }}
   NEXUSGATE_WORKER_MODE: "celery"
+  {{- if and .Values.llm.enabled (not (hasKey .Values.config "NEXUSGATE_LLM_URL")) }}
+  # The route table's `local-qwen` deployment reads this; unset, it would look for the base
+  # stack's Service name.
+  NEXUSGATE_LLM_URL: {{ printf "http://%s:8080/v1" (include "nexusgate.componentName" (dict "root" . "component" "llm")) | quote }}
+  {{- end }}
   {{- range $key, $value := .Values.config }}
   {{ $key }}: {{ $value | toString | quote }}
   {{- end }}

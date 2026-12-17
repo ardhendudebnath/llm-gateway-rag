@@ -4,6 +4,9 @@
 #
 # Prices are USD per million tokens. Verify them against the providers' current price pages —
 # they are what cost metering and the "$ saved by cache" numbers are computed from.
+#
+# `${NAME:-default}` is filled from the environment when this file loads (not in tables posted to
+# the admin API).
 
 routes:
   default:
@@ -23,7 +26,8 @@ routes:
       name: local-qwen
       provider: litellm
       model: hosted_vllm/qwen2.5-1.5b-instruct       # any OpenAI-compatible server; here llama.cpp
-      api_base: http://llm:8080/v1                   # infra/k8s/base/llm.yaml, Containerfile.llm
+      # The base stack's Service (infra/k8s/base/llm.yaml); the Helm chart sets its own.
+      api_base: ${NEXUSGATE_LLM_URL:-http://llm:8080/v1}
       timeout_seconds: 120                           # CPU inference: a long answer takes a while
       self_hosted: true                              # metered apart from paid providers
       pricing: { input_per_mtok: 0.0, output_per_mtok: 0.0 }

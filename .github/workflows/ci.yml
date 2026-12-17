@@ -41,14 +41,24 @@ jobs:
           name: coverage
           path: coverage.xml
 
-  # Every image is scanned, then run the way the Helm chart runs it and smoke-tested, before anything
-  # else happens to it. A push to main then publishes it to ghcr.io as `main` and `sha-<commit>`; a
-  # release tag vX.Y.Z publishes `X.Y.Z` (the tag the chart pulls by default), `X.Y` and `latest`.
-  # Published images carry signed attestations of where they were built and what is in them. Pull
-  # requests build, scan and check the image, and never push.
+  # Two images: the API (the workers run it too) and the self-hosted model. Each is scanned, then
+  # run the way the Helm chart runs it and smoke-tested, before anything else happens to it. A push
+  # to main then publishes it to ghcr.io as `main` and `sha-<commit>`; a release tag vX.Y.Z
+  # publishes `X.Y.Z` (the tag the chart pulls by default), `X.Y` and `latest`. Published images
+  # carry signed attestations of where they were built and what is in them. Pull requests build,
+  # scan and check the images, and never push.
   image:
     needs: test
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - component: api
+            containerfile: Containerfile
+            description: "NexusGate: LLM gateway and RAG backend"
+          - component: llm
+            containerfile: Containerfile.llm
+            description: "NexusGate's self-hosted model: llama.cpp serving Qwen2.5-1.5B-Instruct"
     permissions:
       contents: read
       packages: write
@@ -56,6 +66,8 @@ jobs:
       attestations: write
     env:
       TRIVY_VERSION: "0.75.0"
+      COMPONENT: ${{ matrix.component }}
+      IMAGE: localhost/nexusgate-${{ matrix.component }}:ci
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -77,23 +89,25 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tags=$tags" >> "$GITHUB_OUTPUT"
-      - name: Build the API image with Podman
+      - name: Build the image with Podman
         env:
           VERSION: ${{ steps.meta.outputs.version }}
+          CONTAINERFILE: ${{ matrix.containerfile }}
+          DESCRIPTION: ${{ matrix.description }}
         run: |
-          podman build --tag localhost/nexusgate-api:ci --file Containerfile \
+          podman build --tag "$IMAGE" --file "$CONTAINERFILE" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.description=NexusGate: LLM gateway and RAG backend" \
+            --label "org.opencontainers.image.description=$DESCRIPTION" \
             .
       # Refuse a HIGH or CRITICAL vulnerability that has a fix, and list every package in the image
       # (the SBOM attested below). Unfixed findings can't block a release: there is nothing to
-      # upgrade to yet, and the Containerfile takes every Debian fix the moment it ships.
+      # upgrade to yet, and both Containerfiles take every Debian or Ubuntu fix the moment it ships.
       - name: Scan it for vulnerabilities, and list what is in it
         run: |
           # docker-archive: Trivy reads that tar, or an OCI directory, but not an OCI archive.
-          podman save --format docker-archive --output image.tar localhost/nexusgate-api:ci
+          podman save --format docker-archive --output image.tar "$IMAGE"
           trivy() {
             podman run --rm --volume "$PWD:/scan" --workdir /scan --volume trivy-cache:/root/.cache \
               "docker.io/aquasec/trivy:$TRIVY_VERSION" "$@"
@@ -104,12 +118,12 @@ jobs:
           rm image.tar
       - uses: actions/upload-artifact@v7
         with:
-          name: sbom
+          name: sbom-${{ matrix.component }}
           path: sbom.cdx.json
       - name: Run it as the Helm chart does, and smoke-test it
         run: |
           pip install httpx pyyaml
-          python scripts/check_image.py localhost/nexusgate-api:ci
+          python scripts/check_image.py "$IMAGE" --component "$COMPONENT"
       - name: Publish to the GitHub Container Registry
         id: publish
         if: github.event_name == 'push'
@@ -117,14 +131,14 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAGS: ${{ steps.meta.outputs.tags }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nexusgate-api"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nexusgate-$COMPONENT"
           printf '%s' "$TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           # actions/attest pushes the attestations with credentials it reads only from Docker's
           # config file, so log in there too, in Docker's format (it found none for 0.2.2).
           printf '%s' "$TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin \
             --compat-auth-file "$HOME/.docker/config.json"
           for tag in $TAGS; do
-            podman push --digestfile digest localhost/nexusgate-api:ci "$image:$tag"
+            podman push --digestfile digest "$IMAGE" "$image:$tag"
           done
           {
             echo "### Published"
@@ -137,7 +151,7 @@ jobs:
           echo "digest=$(cat digest)" >> "$GITHUB_OUTPUT"
       # Signed with the workflow's identity and pushed next to the image, so anyone can check which
       # commit and workflow built it, and what it contains:
-      #   gh attestation verify oci://ghcr.io/ardhendudebnath/nexusgate-api:<tag> --owner ardhendudebnath
+      #   gh attestation verify oci://ghcr.io/ardhendudebnath/nexusgate-<api|llm>:<tag> --owner ardhendudebnath
       # Storage records need an organisation-owned repository, so none are created.
       - name: Attest where it was built (SLSA provenance)
         if: github.event_name == 'push'
@@ -157,9 +171,9 @@ jobs:
           push-to-registry: true
           create-storage-record: false
 
-  # On a release tag, once that release's image is published: the chart, as an OCI artifact on the
+  # On a release tag, once that release's images are published: the chart, as an OCI artifact on the
   # same registry, so installing needs no clone. It carries the release's version (a test locks the
-  # chart's version to the app's) and pulls the release's image, so the pair always matches.
+  # chart's version to the app's) and pulls the release's images, so they always match.
   chart:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [k8s, image]
