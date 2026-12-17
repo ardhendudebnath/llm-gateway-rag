@@ -2,11 +2,16 @@
 echo of the question, or misses a made-up number, would make every answer number meaningless, so
 these pin both directions. Runs in milliseconds, needs no models and no stack."""
 
+import asyncio
+import time
+
+import httpx
 import pytest
 
 from app.rag.service import NO_CONTEXT_ANSWER
 from eval.answer_eval import (
     Result,
+    _ask,
     abstained,
     is_correct,
     load_unanswerable,
@@ -138,3 +143,27 @@ def test_the_unanswerable_set_is_distinct_and_does_not_repeat_a_labelled_questio
     assert len(ids) == len(set(ids)) >= 12
     labelled = {q.question for q in QUESTIONS}
     assert not labelled & {u.question for u in UNANSWERABLE}
+
+
+class _Gateway:
+    """Records what the eval sends and answers like /v1/rag/answer."""
+
+    def __init__(self) -> None:
+        self.auth: dict[str, str] = {}
+        self.bodies: list[dict] = []
+
+    async def call(self, method: str, path: str, **kwargs) -> httpx.Response:
+        self.bodies.append(kwargs["json"])
+        body = {"answer": "Five.", "citations": [], "usage": {"prompt_tokens": 612}}
+        return httpx.Response(200, json=body)
+
+
+@pytest.mark.parametrize(("top_k", "sent"), [(None, None), (3, 3)])
+def test_the_passage_count_is_sent_only_when_chosen_and_the_prompt_size_is_kept(top_k, sent):
+    """Unset, the server's default applies, which is what every earlier run measured."""
+    gw, result = _Gateway(), Result("q1", "semantic", "How many?", "Five.")
+
+    asyncio.run(_ask(gw, "answer", "local", result, [], time.perf_counter(), top_k))
+
+    assert gw.bodies[0].get("top_k") == sent
+    assert result.prompt_tokens == 612

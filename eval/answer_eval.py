@@ -181,6 +181,8 @@ class Result:
     # calls that take 15 s on a quiet laptop; without this, nothing says whether it was the agent.
     host_busy_pct: float | None = None
     retries: int = 0  # 503s waited out (an open circuit, or every deployment failing)
+    # As the model server counted them. On a CPU, reading the prompt is most of an answer's time.
+    prompt_tokens: int | None = None
 
 
 def score(result: Result, passages: list[str], cited_ns: set[int], evidence: list[str]) -> None:
@@ -258,17 +260,24 @@ async def ask(
     result: Result,
     evidence: list[str],
     host: HostCPU | None = None,
+    top_k: int | None = None,
 ) -> None:
     started, started_at = time.perf_counter(), time.time()
     try:
-        await _ask(gw, endpoint, model, result, evidence, started)
+        await _ask(gw, endpoint, model, result, evidence, started, top_k)
     finally:
         if host is not None:
             result.host_busy_pct = host.mean(started_at, time.time())
 
 
 async def _ask(
-    gw: Gateway, endpoint: str, model: str, result: Result, evidence: list[str], started: float
+    gw: Gateway,
+    endpoint: str,
+    model: str,
+    result: Result,
+    evidence: list[str],
+    started: float,
+    top_k: int | None = None,
 ) -> None:
     if endpoint == "agent":
         path = "/v1/agents/research"
@@ -276,6 +285,8 @@ async def _ask(
     else:
         path = "/v1/rag/answer"
         body = {"question": result.question, "model": model, "cache": False, "temperature": 0}
+        if top_k is not None:
+            body["top_k"] = top_k  # otherwise the server's default
     try:
         for attempt in range(1, MAX_RETRIES + 2):
             r = await gw.call("POST", path, headers=gw.auth, json=body)
@@ -296,6 +307,7 @@ async def _ask(
         result.error = f"{type(e).__name__}: {e}"
         return
     result.answer = data["answer"]
+    result.prompt_tokens = (data.get("usage") or {}).get("prompt_tokens")
     result.deployment = (data.get("nexusgate") or {}).get("deployment")
     result.llm_calls = data.get("llm_calls")
     citations = data.get("citations") or []
@@ -313,6 +325,7 @@ def summarise(results: list[Result]) -> dict:
     unanswerable = [r for r in results if r.kind == "unanswerable" and not r.error]
     retrieved = [r for r in answerable if r.retrieved]
     latencies = sorted(r.latency_s for r in results if not r.error)
+    prompts = [r.prompt_tokens for r in results if r.prompt_tokens is not None]
     return {
         "questions": len(results),
         "errors": sum(1 for r in results if r.error),
@@ -358,6 +371,7 @@ def summarise(results: list[Result]) -> dict:
             if latencies
             else None,
         },
+        "prompt_tokens_p50": statistics.median(prompts) if prompts else None,
         "host_busy_pct": {
             "p50": statistics.median(busy) if (busy := _host_busy(results)) else None,
             "max": max(busy) if busy else None,
@@ -408,7 +422,7 @@ async def run(args: argparse.Namespace) -> dict:
         async def one(result: Result, evidence: list[str]) -> None:
             nonlocal done
             async with sem:
-                await ask(gw, args.endpoint, args.model, result, evidence, host)
+                await ask(gw, args.endpoint, args.model, result, evidence, host, args.top_k)
             done += 1
             if done % 10 == 0 or done == len(jobs):
                 print(f"  {done}/{len(jobs)} answered")
@@ -424,6 +438,7 @@ async def run(args: argparse.Namespace) -> dict:
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "endpoint": args.endpoint,
         "model": args.model,
+        "top_k": args.top_k,  # None: the server's default
         "wall_s": round(time.perf_counter() - started, 1),
         "summary": summarise(results),
         "results": [asdict(r) for r in results],
@@ -457,6 +472,8 @@ def print_summary(report: dict) -> None:
         f"with unsupported specifics {u['with_unsupported_specifics']:.3f}"
     )
     print(f"  latency per answer: p50 {s['latency_s']['p50']} s, p95 {s['latency_s']['p95']} s")
+    if s.get("prompt_tokens_p50") is not None:
+        print(f"  prompt tokens per answer: p50 {s['prompt_tokens_p50']}")
     h = s.get("host_busy_pct") or {}
     if h.get("p50") is not None:
         print(
@@ -494,6 +511,11 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="only the first N questions of each set")
     parser.add_argument("--ids", help="only these questions, e.g. q70,q71,u11 (re-asking a few)")
     parser.add_argument(
+        "--top-k",
+        type=int,
+        help="passages per answer (default: the server's, 5); answer endpoint only",
+    )
+    parser.add_argument(
         "--resummarise",
         type=Path,
         metavar="RESULTS",
@@ -507,6 +529,8 @@ def main() -> int:
         return 0
     if not args.admin_token:
         parser.error("--admin-token (or NEXUSGATE_ADMIN_TOKEN) is required")
+    if args.top_k is not None and args.endpoint != "answer":
+        parser.error("--top-k applies to the answer endpoint only")
 
     report = asyncio.run(run(args))
     RESULTS_DIR.mkdir(exist_ok=True)
