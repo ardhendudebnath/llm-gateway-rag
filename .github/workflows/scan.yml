@@ -1,0 +1,64 @@
+name: Weekly scan
+
+# The release gate in ci.yml scans each image once, when it is built. Vulnerabilities keep being
+# disclosed after that, in images people already run. Every week this scans the images the latest
+# release published, pulled from the registry as anyone pulls them, by the gate's rule: fail on a
+# HIGH or CRITICAL vulnerability that has a fix. A failure means a fix has shipped since the
+# release, and a rebuild takes it, because both Containerfiles install every distribution update at
+# build time: cut a patch release.
+#
+# GitHub emails a failed scheduled run to whoever last changed the schedule, and switches the
+# schedule off after 60 days without a commit to the repository. Run it by hand from the Actions tab
+# or with `gh workflow run scan.yml`.
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays, 06:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [api, llm]
+    env:
+      TRIVY_IMAGE: docker.io/aquasec/trivy@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa # 0.75.0
+      COMPONENT: ${{ matrix.component }}
+    steps:
+      - name: Scan the latest release's image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/nexusgate-$COMPONENT:latest"
+          trivy() {
+            podman run --rm --volume "$PWD:/scan" --workdir /scan --volume trivy-cache:/root/.cache \
+              "$TRIVY_IMAGE" "$@"
+          }
+          # Exit code 3 for "found something", so a scan that fails to run isn't read as a finding.
+          status=0
+          trivy image --image-src remote "$image" --scanners vuln --severity HIGH,CRITICAL \
+            --ignore-unfixed --exit-code 3 --quiet --format json --output report.json || status=$?
+          if [[ $status -ne 0 && $status -ne 3 ]]; then
+            echo "::error::the scan of $image did not run (exit $status)"
+            exit "$status"
+          fi
+          # `latest` moves with each release, so record what it was.
+          digest=$(jq -r '.Metadata.RepoDigests[0] // "an unknown digest"' report.json)
+          label='"org.opencontainers.image.version"'
+          version=$(jq -r ".Metadata.ImageConfig.config.Labels[$label] // \"unknown\"" report.json)
+          trivy convert --format table --output report.txt report.json
+          {
+            echo "### nexusgate-$COMPONENT $version"
+            echo "Scanned \`$digest\`."
+            echo '```'
+            cat report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat report.txt
+          if [[ $status -eq 3 ]]; then
+            echo "::error::nexusgate-$COMPONENT $version has a HIGH or CRITICAL vulnerability with a fix: rebuild it in a patch release"
+            exit 1
+          fi
+          echo "nexusgate-$COMPONENT $version: no HIGH or CRITICAL vulnerability with a fix"

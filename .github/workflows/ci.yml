@@ -14,14 +14,19 @@ concurrency:
 permissions:
   contents: read
 
+# Everything this runs from outside the repository is pinned to content: actions to a commit (a
+# tag can be moved to other code), the Trivy image to a digest, kubeconform to a checksum, Python
+# tools to exact versions, and what the image job installs to hashes (.github/ci-requirements.txt).
+# Dependabot proposes the updates (.github/dependabot.yml); tests/unit/test_ci_workflows.py keeps
+# new steps pinned. The weekly scan (scan.yml) reuses the Trivy image.
 jobs:
   lint:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
-      - run: pip install "ruff>=0.5"
+      - run: pip install "ruff==0.17.8"
       - run: ruff check .
       - run: ruff format --check .
 
@@ -29,14 +34,14 @@ jobs:
     needs: lint
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
           cache: pip
       - run: pip install -e ".[dev]"
       - run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=80
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage
           path: coverage.xml
@@ -65,12 +70,12 @@ jobs:
       id-token: write # to sign attestations with a short-lived Sigstore certificate
       attestations: write
     env:
-      TRIVY_VERSION: "0.75.0"
+      TRIVY_IMAGE: docker.io/aquasec/trivy@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa # 0.75.0
       COMPONENT: ${{ matrix.component }}
       IMAGE: localhost/nexusgate-${{ matrix.component }}:ci
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
       - name: Work out the version and tags
         id: meta
@@ -110,19 +115,21 @@ jobs:
           podman save --format docker-archive --output image.tar "$IMAGE"
           trivy() {
             podman run --rm --volume "$PWD:/scan" --workdir /scan --volume trivy-cache:/root/.cache \
-              "docker.io/aquasec/trivy:$TRIVY_VERSION" "$@"
+              "$TRIVY_IMAGE" "$@"
           }
           trivy image --input image.tar --format cyclonedx --output sbom.cdx.json --quiet
           trivy image --input image.tar --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
             --exit-code 1 --quiet
           rm image.tar
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-${{ matrix.component }}
           path: sbom.cdx.json
+      # Every step of this job can ask for the token that signs attestations, so what it installs
+      # is locked to hashes.
       - name: Run it as the Helm chart does, and smoke-test it
         run: |
-          pip install httpx pyyaml
+          pip install --require-hashes -r .github/ci-requirements.txt
           python scripts/check_image.py "$IMAGE" --component "$COMPONENT"
       - name: Publish to the GitHub Container Registry
         id: publish
@@ -155,7 +162,7 @@ jobs:
       # Storage records need an organisation-owned repository, so none are created.
       - name: Attest where it was built (SLSA provenance)
         if: github.event_name == 'push'
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.publish.outputs.image }}
           subject-digest: ${{ steps.publish.outputs.digest }}
@@ -163,7 +170,7 @@ jobs:
           create-storage-record: false
       - name: Attest what is in it (the SBOM)
         if: github.event_name == 'push'
-        uses: actions/attest@v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.publish.outputs.image }}
           subject-digest: ${{ steps.publish.outputs.digest }}
@@ -182,7 +189,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Package the chart and publish it to the GitHub Container Registry
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -211,8 +218,8 @@ jobs:
     needs: test
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with: { python-version: "3.11" }
       - name: Build the one-container demo image
         run: podman build --tag localhost/nexusgate-demo:ci --file Containerfile.demo .
@@ -223,7 +230,7 @@ jobs:
           curl -sf localhost:7860/readyz
       - name: Walk through it with the key from the landing page
         run: |
-          pip install httpx
+          pip install --require-hashes -r .github/ci-requirements.txt
           key=$(curl -sf localhost:7860/ | grep -o 'ng_[A-Za-z0-9_-]*' | head -n 1)
           python scripts/demo.py --base-url http://localhost:7860 --key "$key" --pace 0
       - name: Container logs
@@ -232,13 +239,19 @@ jobs:
 
   k8s:
     runs-on: ubuntu-24.04
+    env:
+      KUBECONFORM_VERSION: v0.8.0
+      KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install kubeconform
         run: |
           mkdir -p "$HOME/.local/bin"
-          curl -sSfL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz \
-            | tar xz -C "$HOME/.local/bin" kubeconform
+          curl -sSfL --output kubeconform.tar.gz \
+            "https://github.com/yannh/kubeconform/releases/download/$KUBECONFORM_VERSION/kubeconform-linux-amd64.tar.gz"
+          echo "$KUBECONFORM_SHA256  kubeconform.tar.gz" | sha256sum --check --strict
+          tar xzf kubeconform.tar.gz -C "$HOME/.local/bin" kubeconform
+          rm kubeconform.tar.gz
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Render and validate manifests (base + kind overlay)
         run: |

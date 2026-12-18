@@ -57,8 +57,11 @@ python scripts/check_image.py ghcr.io/ardhendudebnath/nexusgate-llm:X.Y.Z --comp
 ```
 
 CI scans the image first, and refuses one with a HIGH or CRITICAL vulnerability that has a fix.
-Every published image carries signed attestations of where it was built (SLSA provenance)
-and what is in it (a CycloneDX SBOM), made with the publishing workflow's identity:
+Every week it scans the latest release's images again, pulled from the registry, by the same rule
+([`scan.yml`](../../../.github/workflows/scan.yml)): vulnerabilities keep being disclosed after a
+release, and a failure means a patch release would take a fix. Every published image carries
+signed attestations of where it was built (SLSA provenance) and what is in it (a CycloneDX SBOM),
+made with the publishing workflow's identity:
 
 ```bash
 gh attestation verify oci://ghcr.io/ardhendudebnath/nexusgate-api:0.2.3 \

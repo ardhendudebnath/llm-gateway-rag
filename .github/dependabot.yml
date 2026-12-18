@@ -1,0 +1,19 @@
+# Proposes updates to what CI pins (the note at the top of workflows/ci.yml): the actions' commits,
+# with the version comments beside them, and the hashed tools in ci-requirements.txt. Monthly, one
+# pull request per kind. The Trivy image's digest and kubeconform's checksum are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /.github
+    schedule:
+      interval: monthly
+    groups:
+      ci-tools:
+        patterns: ["*"]
