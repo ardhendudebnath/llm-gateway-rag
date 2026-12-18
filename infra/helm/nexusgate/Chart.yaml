@@ -7,8 +7,8 @@ type: application
 # One number for the release: the chart and its images (the API's and the model's) are published
 # together from tag vX.Y.Z, and the chart pulls the images tagged appVersion.
 # tests/unit/test_helm_chart.py holds both equal to the app's version.
-version: 0.3.0
-appVersion: "0.3.0"
+version: 0.3.1
+appVersion: "0.3.1"
 home: https://github.com/ardhendudebnath/llm-gateway-rag
 sources:
   - https://github.com/ardhendudebnath/llm-gateway-rag
