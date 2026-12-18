@@ -44,14 +44,18 @@ jobs:
             echo "::error::the scan of $image did not run (exit $status)"
             exit "$status"
           fi
-          # `latest` moves with each release, so record what it was.
+          # `latest` moves with each release, so record what it was, and how much was checked: a
+          # clean result is only worth something if the scan saw the image's packages.
           digest=$(jq -r '.Metadata.RepoDigests[0] // "an unknown digest"' report.json)
           label='"org.opencontainers.image.version"'
           version=$(jq -r ".Metadata.ImageConfig.config.Labels[$label] // \"unknown\"" report.json)
-          trivy convert --format table --output report.txt report.json
+          os=$(jq -r 'if .Metadata.OS then "\(.Metadata.OS.Family) \(.Metadata.OS.Name)"
+            else "no operating system" end' report.json)
+          packages=$(jq '[.Results[]?.Packages[]?] | length' report.json)
+          trivy convert --scanners vuln --format table --output report.txt report.json
           {
             echo "### nexusgate-$COMPONENT $version"
-            echo "Scanned \`$digest\`."
+            echo "Scanned \`$digest\`: $os, $packages packages."
             echo '```'
             cat report.txt
             echo '```'
@@ -61,4 +65,4 @@ jobs:
             echo "::error::nexusgate-$COMPONENT $version has a HIGH or CRITICAL vulnerability with a fix: rebuild it in a patch release"
             exit 1
           fi
-          echo "nexusgate-$COMPONENT $version: no HIGH or CRITICAL vulnerability with a fix"
+          echo "nexusgate-$COMPONENT $version ($os, $packages packages): no HIGH or CRITICAL vulnerability with a fix"
