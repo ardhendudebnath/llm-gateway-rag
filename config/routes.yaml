@@ -30,6 +30,10 @@ routes:
       api_base: ${NEXUSGATE_LLM_URL:-http://llm:8080/v1}
       timeout_seconds: 120                           # CPU inference: a long answer takes a while
       self_hosted: true                              # metered apart from paid providers
+      # RAG answers on a route this leads (`local`) get 3 passages, not 5: as many right answers,
+      # ~40% faster, because on a CPU reading the prompt is most of the time (eval/ANSWERS.md).
+      # A client's top_k still wins. Last in `default`, it doesn't apply there.
+      rag_top_k: 3
       pricing: { input_per_mtok: 0.0, output_per_mtok: 0.0 }
 
   # The self-hosted model alone: Qwen2.5-1.5B-Instruct, 4-bit, on CPU. Real answers, no key, no

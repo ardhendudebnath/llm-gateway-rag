@@ -56,8 +56,8 @@ Measured on one 12-vCPU laptop shared by every component, with Locust running in
 | Primary provider killed under traffic | **0 user-visible failures** in 2,100 requests; breakers opened 0.9 s after the fault |
 | Retrieval quality, 102 labelled questions, 227 chunks | dense **recall@5 0.873** → hybrid **1.000**; identifier-only queries 0.722 → 1.000 |
 | Answer quality, self-hosted 1.5B model, 102 labelled + 14 unanswerable questions | **77.5%** answered correctly (89% of paraphrases, 50% of bare identifiers); cites a passage **4%** of the time; declines **8 of 14** unanswerable questions. Scored deterministically; agrees with a hand review on 99/102 ([eval/ANSWERS.md](eval/ANSWERS.md)) |
-| Self-hosted model on CPU (Qwen2.5-1.5B, 4-bit) | **0.2 s** to first token and **25–28 tokens/s** for a short question; a RAG prompt takes 7–9 s to read ([measured](loadtest/SELF_HOSTED.md)) |
-| Tests | **640** (unit, integration, provider contracts), **97% coverage**, no network access, no API spend |
+| Self-hosted model on CPU (Qwen2.5-1.5B, 4-bit) | **0.2 s** to first token and **25–28 tokens/s** for a short question ([measured](loadtest/SELF_HOSTED.md)); a RAG answer takes **4.2–4.6 s** (p50) from 3 passages, 7.1–7.3 s from 5, which it answers no better from ([eval](eval/ANSWERS.md#fewer-passages)) |
+| Tests | **671** (unit, integration, provider contracts), **97% coverage**, no network access, no API spend |
 
 The load test found a real breaking point. Unbounded model inference OOM-killed the API at 50 users, with 74% errors. Bounding it with backpressure and graceful degradation took it to 0 errors at 200 users and 6× the throughput (see [Design decisions](#design-decisions)).
 
@@ -266,7 +266,7 @@ python scripts/deploy_space.py <hf-user>/nexusgate      # add --private to try i
 | `GET /v1/rag/documents[/{id}]` | key / JWT | Your documents, newest first; one document's record |
 | `DELETE /v1/rag/documents/{id}` | key / JWT | Delete a document and its chunks |
 | `POST /v1/rag/search` | key / JWT | Top-k passages with vector and rerank scores |
-| `POST /v1/rag/answer` | key / JWT | Grounded answer with numbered citations; no LLM call when nothing matches |
+| `POST /v1/rag/answer` | key / JWT | Grounded answer with numbered citations, from `top_k` passages (default: 3 on the self-hosted route, 5 elsewhere); no LLM call when nothing matches |
 | `POST /v1/agents/research` | key / JWT | Multi-step agent: plans searches, drafts a cited answer, critiques and revises it; reports every transition and what the run cost |
 | `GET /v1/agents/graph` | key / JWT | The agent's nodes, allowed transitions and a Mermaid diagram |
 | `POST/GET/DELETE /v1/admin/keys` | admin token | Issue, list, revoke API keys |
@@ -398,6 +398,7 @@ actually produced a token, and after that the choice is locked in.
 - **Its prompt cache is bounded, or a long run kills it.** llama.cpp keeps processed prompts in RAM for reuse, up to 8,192 MiB by default, inside a 3 GiB pod. The benchmark was too short to notice; the agent eval's hundreds of distinct prompts grew the cache until the kernel evicted the memory-mapped weights (decode fell to ~1 token/s) and then OOM-killed the pod, ten times in one session — which surfaced as timeouts and an open circuit, not as memory. It is now bounded to 512 MiB, and a test keeps it inside the limit.
 - **It answers well, but it doesn't cite.** On the [answer eval](eval/ANSWERS.md) it answers 77.5% of 102 questions correctly — 89% of paraphrases, half of bare identifiers, where it reads a neighbouring table row — and cites a passage in 4 of them, though the prompt asks for it every time. It invents no numbers, but it does assemble wrong claims from nearby facts, and declines only 8 of 14 questions the corpus can't answer.
 - **Prompting it to cite makes it answer worse, so the prompt is unchanged.** Three prompt variants, judged by a rule fixed before they ran, [raised citations](eval/ANSWERS.md#making-it-cite) from 3 to as many as 93 of 102 answers, and cost 12–17 correct ones each, more than twice the noise between identical runs. One-sentence-per-citation answers keep only half of a two-part answer and shrink terse questions to a bare identifier, and in the variant that cited most, 42 of its 93 cited answers cite no passage holding the evidence. An inline example sentence was copied word for word into 17 answers. The response already flags every retrieved passage, so a client can show those as sources instead.
+- **It answers from 3 passages, not 5, which is as accurate and ~40% faster.** On a CPU it reads every passage before writing a word, and the evidence was among the top 3 for all 102 questions. Judged by a rule fixed in advance, then repeated in reverse order on a fresh model pod, [3 passages](eval/ANSWERS.md#fewer-passages) answered as many questions correctly (71 and 72, against 70 and 71) and declined as many unanswerable ones, at a median of 4.2–4.6 s instead of 7.1–7.3. Fewer near-identical table rows in context fixed two neighbouring-row errors; the cost is detail, with half of a two-part answer kept twice and one new "I don't know". It is a field on the deployment (`rag_top_k` in [`routes.yaml`](config/routes.yaml)), so hosted routes, which weren't measured, keep 5, and a client's `top_k` still wins.
 
 **Kubernetes, built with Podman.** The image is an OCI image built from a `Containerfile`, and the stack is plain kustomize: a cluster-agnostic [base](infra/k8s/base) plus a [kind overlay](infra/k8s/overlays/kind) that adds NodePorts and the locally built image.
 - **Replicas:** the API runs 2 replicas. Rate limits, the cache and metering live in Redis, so they hold across replicas.
@@ -489,7 +490,6 @@ Eight weekly milestones, following the project spec:
 - An LLM judge for the [answer eval](eval/ANSWERS.md). Its deterministic scoring agrees with a hand review on 99/102, and the three misses are all things lexical matching can't read — a synonym, and two negations. A judge stronger than the model being judged needs a provider key.
 - Run the [agent eval](eval/ANSWERS.md#the-research-agent) against a hosted model. On the 1.5B self-hosted one, critique-and-revise doesn't beat a single answer: a reviewer as weak as the writer fixes some errors and introduces as many. Whether the loop pays with a model strong enough to catch its own mistakes needs a provider key.
 - Re-run the [citation prompts](eval/ANSWERS.md#making-it-cite) on a hosted model. On the 1.5B one, every prompt that made it cite cost correct answers; a stronger model may cite without paying for it, and the same rule decides.
-- Fewer, shorter passages when the self-hosted model answers: reading a ~1,000-token RAG prompt is 7–9 s of its latency on a CPU.
 - A model-comparison harness that feeds back into route ordering.
 - GPU inference, to lower the RAG latency floor. A smaller reranker was the CPU-only lever, and it
   isn't there: the shallowest model fastembed offers is not measurably faster than the current one

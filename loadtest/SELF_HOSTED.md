@@ -76,7 +76,10 @@ sequential requests that are mostly prompt processing say nothing about capacity
 processing runs at ~120-150 tokens/s, so a RAG prompt of ~1,040 tokens costs 7-9 s before the
 first word, while the answer streams at ~20-25 tokens/s. A short question gets its first token in
 under 0.2 s. The lever for RAG latency on this hardware is prompt size: fewer or shorter passages
-for the self-hosted route, not a faster decoder.
+for the self-hosted route, not a faster decoder. The answer eval then pulled it: real five-passage
+prompts are shorter than this one (677 tokens at the median), and three passages answered as many
+questions correctly in ~40% less time, so the `local` route now uses 3
+([ANSWERS.md](../eval/ANSWERS.md#fewer-passages)).
 
 **2. One pod serves ~35-40 tokens/s, and reaches it at 2 concurrent requests.** Two slots share the
 4 threads, so each stream slows from ~26 to ~20 tokens/s while the total rises ~1.5x. A third and

@@ -18,6 +18,9 @@ from app.rag.schemas import AnswerRequest, AnswerResponse, Citation
 
 NO_CONTEXT_ANSWER = "I couldn't find anything relevant to that question in your documents."
 
+# Passages per answer when neither the client nor the route says otherwise.
+DEFAULT_TOP_K = 5
+
 SYSTEM_PROMPT = """\
 Answer the user's question using only the numbered context passages below.
 - Cite every passage you rely on by its number in square brackets, e.g. [1] or [2][3].
@@ -59,13 +62,23 @@ class RagService:
         self._chat = chat
         self._tracer = tracer or NoopTracer()
 
+    async def passages_for(self, request: AnswerRequest) -> int:
+        """The client's top_k, else the route's `rag_top_k`, else the default. The self-hosted
+        model answers as well from 3 passages as from 5, and in ~40% less time
+        (eval/ANSWERS.md); a hosted model was not measured, so it keeps 5."""
+        if request.top_k is not None:
+            return request.top_k
+        chain = await self._chat.route(request.model)
+        return (chain[0].rag_top_k if chain else None) or DEFAULT_TOP_K
+
     async def answer(self, principal: Principal, request: AnswerRequest) -> AnswerResponse:
+        top_k = await self.passages_for(request)
         # A span around retrieval, so the completion below nests under it in the trace tree.
         with self._tracer.span(
-            "rag.retrieve", question=request.question, top_k=request.top_k, rerank=request.rerank
+            "rag.retrieve", question=request.question, top_k=top_k, rerank=request.rerank
         ):
             hits = await self._retriever.search(
-                principal.tenant_id, request.question, request.top_k, rerank=request.rerank
+                principal.tenant_id, request.question, top_k, rerank=request.rerank
             )
         if not hits:
             metrics.RAG_EMPTY_RETRIEVALS.inc()

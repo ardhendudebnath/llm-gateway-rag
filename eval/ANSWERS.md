@@ -10,20 +10,23 @@ python -m eval.answer_eval --admin-token "$ADMIN_TOKEN"                 # the `l
 python -m eval.answer_eval --model mock --label control                 # the negative control
 python -m eval.answer_eval --endpoint agent --label agent-local         # the research agent
 python -m eval.answer_eval --ids q70,q71 --label recheck                # re-ask a few questions
+python -m eval.answer_eval --top-k 5 --label rag-local-k5               # not the route's passage count
 python -m eval.answer_eval --resummarise eval/answers/rag-local.json    # after a label change
 ```
 
 Raw results in [`answers/`](answers/): every question, answer and score for the one-shot runs
 (`rag-local`, and its repeat `rag-local-2`), the agent (`agent-local`, and the earlier
-`agent-local-capped`), the control, and the hand review of the first run
-(`rag-local.review.jsonl`).
+`agent-local-capped`), the citation prompts (`rag-cite-*`), the passage counts (`rag-local-k5`,
+`rag-local-k3`, and their reverse-order repeats `-b`), the control, and the hand review of the
+first run (`rag-local.review.jsonl`).
 
 ## Method
 
 **End to end, through the API.** [`answer_eval.py`](answer_eval.py) gives a fresh tenant the 13
 corpus documents through the upload endpoint and the ingestion workers, then sends every question
 to `/v1/rag/answer` with `temperature: 0` and the cache off: hybrid retrieval, reranking, the top
-5 passages, the production prompt. What is scored is what a client receives.
+5 passages (3 since [the run below](#fewer-passages)), the production prompt. What is scored is
+what a client receives.
 
 **The questions.** The 102 labelled questions of the retrieval eval, which carry a gold answer and
 the evidence spans that hold it, plus 14 [unanswerable ones](unanswerable.jsonl): in-domain
@@ -118,12 +121,14 @@ from nearby facts: "the probation period is six rotations" (new hires shadow *tw
 check can't see these, because the borrowed number is in *some* passage. Abstention is the metric
 that catches them, and it is right only 57% of the time.
 
-**5. Slow, and the prompt is why.** 8.4 s per answer (p50) on a quiet host, mostly the
-~1,000-token prompt of five passages being read at ~130 tokens/s
-([SELF_HOSTED.md](../loadtest/SELF_HOSTED.md)). The first run measured 23.5 s, recording neither the
-host's load nor the model pod's memory; an otherwise identical repeat on a quiet host took 8.4 s.
-Later runs record the host's load beside every answer, and the model server's prompt cache was
-since found growing past its pod's memory (see the agent, below).
+**5. Slow, and the prompt is why.** 8.4 s per answer (p50) on a quiet host, mostly the prompt
+being read at ~130 tokens/s ([SELF_HOSTED.md](../loadtest/SELF_HOSTED.md)): 677 tokens at the
+median with five passages, as counted per answer since. (This said ~1,000 until it was counted;
+that is the benchmark's synthetic prompt, not these.) The first run measured 23.5 s, recording
+neither the host's load nor the model pod's memory; an otherwise identical repeat on a quiet host
+took 8.4 s. Later runs record the host's load beside every answer, and the model server's prompt
+cache was since found growing past its pod's memory (see the agent, below). Three passages answer
+as well, in ~40% less time ([below](#fewer-passages)).
 
 ## What these numbers are for
 
@@ -269,6 +274,53 @@ prompting, often wrong with it. The `/v1/rag/answer` response already returns ev
 passage with a `cited` flag, so a client can show the five passages as sources, rather than rely
 on the markers. Whether a stronger model cites without losing accuracy is a re-run on a hosted
 route.
+
+## Fewer passages
+
+On a CPU the model reads every passage before it writes a word (finding 5), and the evidence was
+among the top five for all 102 questions (finding 1). Is it among the top three, and does the model
+answer as well from them? The rule was fixed before the first run: give the `local` route 3
+passages **if** correct answers drop by at most 5 (the noise floor), declined unanswerable
+questions by at most one, **and** the median answer gets at least 25% faster. Otherwise keep 5.
+
+Two pairs of runs, the same 116 questions each time. Pair A ran 5 passages, then 3. Pair B ran
+them in the opposite order, restarting the model server before each run, so neither the order nor
+what the server's prompt cache kept from an earlier run could favour either count.
+
+| | A: 5 | A: 3 | B: 3 | B: 5 |
+|---|---|---|---|---|
+| Correct, scorer | 70/102 | 71 | 72 | 71 |
+| Evidence among the passages given | 102 | 102 | 102 | 102 |
+| Declines unanswerable questions | 8/14 | 8/14 | 8/14 | 8/14 |
+| Declines an answerable one | 0 | 1 | 1 | 0 |
+| Cites a passage | 4 | 3 | 2 | 3 |
+| Number or identifier found in no passage | 0 | 0 | 0 | 0 |
+| Prompt tokens, p50 | 677 | 447 | 447 | 677 |
+| Latency p50 / p95 | 7.30 s / 12.8 s | **4.18 s** / 8.23 s | **4.55 s** / 7.88 s | 7.09 s / 12.7 s |
+| Answers asked while the host was over 35% busy | 2 | 2 | 13 | 0 |
+| Errors | 0 | 0 | 0 | 0 |
+
+**Both pairs pass, so the `local` route now gives 3.** One more correct answer each time, the same
+declines, and the median answer 43% and 36% faster. B's 3-passage run is the slower of the two
+with the busier host, and still well inside the rule.
+
+**13. Fewer passages fix some neighbouring-row errors.** The two pairs flipped the same five
+questions. Both gained q01, q85 and q87. Given five passages, the model answered error codes
+NG-1017 and NG-1026 from neighbouring rows of the error table (a revoked key, an unsupported file
+type), and asked who is paged after 15 minutes, named the 5-minute step of the escalation; given
+three, it got all three right. Finding 2's failure, with fewer near-identical rows in context.
+
+**14. What three passages cost is detail.** Both lost q55 and q89, each by keeping half of the
+gold: "the gateway is shedding load" without the saturated embedding queue behind it, and
+"EMBED_MAX_QUEUE is 64" without what it counts — terse, not wrong, by the hand review's standard.
+And "Should high CPU usage wake somebody up at night?" gets "I don't know" from three passages in
+both runs, where five answered it.
+
+Only the self-hosted model's routes change: it is a field on the deployment (`rag_top_k` in
+[`routes.yaml`](../config/routes.yaml)), and a client's `top_k` still wins. Hosted models weren't
+measured, and one that reads prompts fast has less to gain, so they keep 5; so does `default` when
+it falls through to the self-hosted model, because passages are retrieved before the fallback
+chain runs. The research agent keeps its own `top_k`, also unmeasured.
 
 ## Limitations
 

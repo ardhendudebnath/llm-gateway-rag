@@ -39,7 +39,12 @@ class SearchResponse(BaseModel):
 class AnswerRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     model: str = Field(default="default", description="Route alias used to generate the answer.")
-    top_k: int = Field(default=5, ge=1, le=10)
+    top_k: int | None = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="Passages to answer from. Unset: the route's `rag_top_k`, else 5.",
+    )
     rerank: bool = True
     temperature: float | None = Field(default=None, ge=0, le=2)
     max_tokens: int | None = Field(default=None, gt=0)

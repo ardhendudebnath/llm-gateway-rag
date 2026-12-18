@@ -51,6 +51,14 @@ class Deployment(BaseModel):
         description="You pay for the hardware, not per token. Metered separately, because a "
         "zero price is otherwise indistinguishable from a free API.",
     )
+    rag_top_k: int | None = Field(
+        default=None,
+        ge=1,
+        le=10,
+        description="Passages a RAG answer gets on a route this deployment leads, when the "
+        "client names none. The passages are chosen before the fallback chain runs, so only a "
+        "route's first deployment decides.",
+    )
     # Free-form adapter options (the mock provider reads latency/failure settings from here).
     options: dict = Field(default_factory=dict)
 

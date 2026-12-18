@@ -16,7 +16,7 @@ from app.core.metering import UsageMeter
 from app.core.security import Principal
 from app.gateway.rollout import RolloutManager, Variant
 from app.gateway.router import LLMRouter, StreamInterruptedError, UnknownModelError
-from app.gateway.routing_config import RoutingConfig
+from app.gateway.routing_config import Deployment, RoutingConfig
 from app.gateway.schemas import (
     ChatChunk,
     ChatRequest,
@@ -83,6 +83,12 @@ class ChatService:
                 response.nexusgate.route_variant = variant.name
             _log_completion(principal, trace, response.nexusgate.latency_ms, variant)
             return response
+
+    async def route(self, alias: str) -> list[Deployment] | None:
+        """A route's fallback chain in the stable table, or None for an unknown alias. For
+        settings chosen before a request is sent; the request itself may go to a canary."""
+        config = (await self._rollout.stable())[1] if self._rollout else self._router.config
+        return config.routes.get(alias)
 
     async def _record_variant(self, variant: Variant | None, *, ok: bool) -> None:
         if self._rollout is not None and variant is not None:
