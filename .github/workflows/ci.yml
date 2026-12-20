@@ -17,6 +17,7 @@ permissions:
 # Everything this runs from outside the repository is pinned to content: actions to a commit (a
 # tag can be moved to other code), the Trivy image to a digest, kubeconform to a checksum, Python
 # tools to exact versions, and what the image job installs to hashes (.github/ci-requirements.txt).
+# The app's own dependencies are locked to hashes too (requirements.lock), for the images and tests.
 # Dependabot proposes the updates (.github/dependabot.yml); tests/unit/test_ci_workflows.py keeps
 # new steps pinned. The weekly scan (scan.yml) reuses the Trivy image.
 jobs:
@@ -39,6 +40,9 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
+      # The versions the image ships, then the project and its test tools on top of them: a test
+      # in tests/unit/test_requirements_lock.py fails if anything moved a locked package.
+      - run: "pip install --require-hashes --only-binary :all: -r requirements.lock"
       - run: pip install -e ".[dev]"
       - run: pytest --cov --cov-report=term-missing --cov-report=xml --cov-fail-under=80
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

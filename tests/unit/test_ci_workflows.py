@@ -85,11 +85,10 @@ def test_downloaded_tools_are_checked_against_a_checksum():
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=lambda p: p.name)
 def test_python_tools_are_installed_at_exact_versions(path):
-    """Only the project itself (the test job) installs by its own ranges."""
+    """A hash-locked file, or exact versions. Only the project's test tools install by its ranges,
+    on top of the lock (tests/unit/test_requirements_lock.py)."""
     for args in re.findall(r"pip install (.+)", text(path)):
-        if args == '-e ".[dev]"':
-            continue
-        if args == "--require-hashes -r .github/ci-requirements.txt":
+        if args == '-e ".[dev]"' or args.startswith("--require-hashes "):
             continue
         assert all("==" in a for a in args.split()), f"pip install {args}"
 
