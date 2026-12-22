@@ -3,7 +3,8 @@
 # Like the API image's embedding and reranking models, the weights are fetched at build time, so
 # the pod starts without internet access and every replica serves exactly the same file.
 # The base is pinned by digest, the one 0.3.1 was built on, so it changes only through a change to
-# this line. Dependabot proposes updates (.github/dependabot.yml).
+# this line. Dependabot proposes new digests and 0.x releases (.github/dependabot.yml); a new major
+# version is a deliberate change, made with the answer eval re-run.
 FROM ghcr.io/ggml-org/llama.cpp:server-v0.5.0@sha256:a94b642b3e2620749bf2ff5672df922c23a6202710e54a8f7667e58df70aba5a
 
 # Qwen2.5-1.5B-Instruct (Apache-2.0), 4-bit Q4_K_M: ~1 GB, and fast enough on CPU. Pinned to a

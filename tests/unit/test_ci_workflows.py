@@ -132,14 +132,17 @@ def test_every_base_image_is_pinned_by_digest():
     assert bases["Containerfile"] == bases["Containerfile.demo"]  # the demo matches production
 
 
-def test_dependabot_keeps_python_on_the_minor_version_the_lock_was_made_for():
-    """New digests of 3.11-slim, yes; Python 3.12 means relocking requirements.lock first."""
+def test_dependabot_leaves_deliberate_base_changes_to_people():
+    """New digests, yes. Python 3.12 means relocking requirements.lock first, and a new major
+    version of the model server means re-running the answer eval first."""
     config = yaml.safe_load(text(GITHUB / "dependabot.yml"))
     (docker,) = [u for u in config["updates"] if u["package-ecosystem"] == "docker"]
     assert docker["ignore"] == [
         {
             "dependency-name": "library/python",
             "update-types": ["version-update:semver-major", "version-update:semver-minor"],
-        }
+        },
+        {"dependency-name": "ggml-org/llama.cpp", "update-types": ["version-update:semver-major"]},
     ]
     assert "python:3.11-slim@" in text(ROOT / "Containerfile")
+    assert "ghcr.io/ggml-org/llama.cpp:server-v0." in text(ROOT / "Containerfile.llm")

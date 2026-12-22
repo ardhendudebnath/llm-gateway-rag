@@ -17,6 +17,11 @@ updates:
       # minor version means relocking requirements.lock for it, so it is a deliberate change.
       - dependency-name: library/python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # New digests and 0.x releases of the model server, but not a new major version: that can
+      # change answers and speed, so it means re-running the answer eval first. (server-v1.2.0's
+      # base also failed the Trivy gate: a Go binary, pebble, with fixable HIGH vulnerabilities.)
+      - dependency-name: ggml-org/llama.cpp
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
