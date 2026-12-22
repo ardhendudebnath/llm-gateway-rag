@@ -1,8 +1,22 @@
 # Proposes updates to what CI pins (the note at the top of workflows/ci.yml): the actions' commits,
-# with the version comments beside them, and the hashed tools in ci-requirements.txt. Monthly, one
-# pull request per kind. The Trivy image's digest and kubeconform's checksum are updated by hand.
+# with the version comments beside them, the hashed tools in ci-requirements.txt, and the digests
+# the Containerfiles build on. Monthly, one pull request per kind. The Trivy image's digest and
+# kubeconform's checksum are updated by hand, and the app's own requirements.lock is regenerated
+# whole (scripts/lock_deps.py): bumping one package at a time can leave another's needs unmet.
 version: 2
 updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      base-images:
+        patterns: ["*"]
+    ignore:
+      # New digests of 3.11-slim (Python and Debian fixes), but not Python 3.12 and on: a new
+      # minor version means relocking requirements.lock for it, so it is a deliberate change.
+      - dependency-name: library/python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

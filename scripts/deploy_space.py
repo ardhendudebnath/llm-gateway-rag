@@ -58,12 +58,26 @@ def copy_contents(src: Path, dst: Path) -> None:
             shutil.copyfile(path, out)
 
 
+def copied(containerfile: Path) -> list[str]:
+    """What the Containerfile's COPY lines take from the build context. Read from the file, not
+    listed here, so a new COPY can't leave the Space without what its build needs."""
+    sources = []
+    for line in containerfile.read_text("utf-8").splitlines():
+        words = line.split()
+        if words[:1] == ["COPY"]:
+            sources += [w for w in words[1:-1] if not w.startswith("--")]
+    return sources
+
+
 def stage(target: Path, commit: str) -> list[Path]:
     """Lay out the Space repo: Containerfile.demo as the Dockerfile, plus what it copies."""
     shutil.copyfile(ROOT / "Containerfile.demo", target / "Dockerfile")
-    shutil.copyfile(ROOT / "pyproject.toml", target / "pyproject.toml")
-    for part in ("app", "config", "eval/corpus"):
-        copy_contents(ROOT / part, target / part)
+    for source in copied(ROOT / "Containerfile.demo"):
+        if (ROOT / source).is_dir():
+            copy_contents(ROOT / source, target / source)
+        else:
+            (target / source).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / source, target / source)
     readme = SPACE_README.format(github=GITHUB, commit=commit)
     (target / "README.md").write_text(readme, encoding="utf-8")
     return sorted(p.relative_to(target) for p in target.rglob("*") if p.is_file())

@@ -10,8 +10,10 @@ The versions come from something that has already resolved them for the image's 
 
   --sbom FILE     a CycloneDX SBOM of a built image: CI uploads one per build, and every release
                   carries one as a signed attestation. Pins exactly what that image shipped.
-  --report FILE   a pip installation report, for a fresh resolution (to take updates):
-                    podman run --rm -v "$PWD:/src" -w /src docker.io/library/python:3.11-slim \\
+  --report FILE   a pip installation report, for a fresh resolution (to take updates), made in
+                  the image's own pinned base:
+                    base=$(sed -n 's/^FROM //p' Containerfile)
+                    podman run --rm -v "$PWD:/src" -w /src "$base" \\
                       pip install --quiet --dry-run --ignore-installed --report report.json \\
                       ".[embeddings]" setuptools wheel
 
@@ -60,7 +62,7 @@ TARGET = {
     "implementation_name": "cpython",
     "platform_python_implementation": "CPython",
     "python_version": "3.11",
-    "python_full_version": "3.11.15",
+    "python_full_version": "3.11.18",  # the pinned base image's (Containerfile)
     "sys_platform": "linux",
     "platform_system": "Linux",
     "platform_machine": "x86_64",

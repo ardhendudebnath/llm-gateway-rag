@@ -103,9 +103,43 @@ def test_ci_requirements_pin_every_package_to_a_version_and_its_hashes():
         assert options and all(re.fullmatch(r"--hash=sha256:[0-9a-f]{64}", o) for o in options)
 
 
-def test_dependabot_proposes_updates_to_both_kinds_of_pin():
+def test_dependabot_proposes_updates_to_every_kind_of_pin():
     config = yaml.safe_load(text(GITHUB / "dependabot.yml"))
     assert {(u["package-ecosystem"], u["directory"]) for u in config["updates"]} == {
         ("github-actions", "/"),
         ("pip", "/.github"),
+        ("docker", "/"),  # the Containerfiles' FROM lines
     }
+
+
+def test_every_base_image_is_pinned_by_digest():
+    """A tag moves whenever upstream rebuilds it; a digest is the content. Dependabot reads
+    Containerfile* names and `image:tag@sha256:digest`, and proposes new digests of the tag."""
+    containerfiles = sorted(ROOT.glob("Containerfile*"))
+    assert [p.name for p in containerfiles] == [
+        "Containerfile",
+        "Containerfile.demo",
+        "Containerfile.llm",
+    ]
+    bases = {}
+    for path in containerfiles:
+        froms = re.findall(r"^FROM (.+)$", text(path), re.MULTILINE)
+        assert len(froms) == 1, path.name
+        assert re.fullmatch(
+            r"[a-z0-9.-]+\.[a-z]+/[a-z0-9./_-]+:[\w.-]+@sha256:[0-9a-f]{64}", froms[0]
+        )
+        bases[path.name] = froms[0]
+    assert bases["Containerfile"] == bases["Containerfile.demo"]  # the demo matches production
+
+
+def test_dependabot_keeps_python_on_the_minor_version_the_lock_was_made_for():
+    """New digests of 3.11-slim, yes; Python 3.12 means relocking requirements.lock first."""
+    config = yaml.safe_load(text(GITHUB / "dependabot.yml"))
+    (docker,) = [u for u in config["updates"] if u["package-ecosystem"] == "docker"]
+    assert docker["ignore"] == [
+        {
+            "dependency-name": "library/python",
+            "update-types": ["version-update:semver-major", "version-update:semver-minor"],
+        }
+    ]
+    assert "python:3.11-slim@" in text(ROOT / "Containerfile")

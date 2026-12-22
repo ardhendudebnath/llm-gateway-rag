@@ -2,7 +2,9 @@
 # Build with Podman:  podman build -f Containerfile.llm -t localhost/nexusgate-llm:dev .
 # Like the API image's embedding and reranking models, the weights are fetched at build time, so
 # the pod starts without internet access and every replica serves exactly the same file.
-FROM ghcr.io/ggml-org/llama.cpp:server-v0.5.0
+# The base is pinned by digest, the one 0.3.1 was built on, so it changes only through a change to
+# this line. Dependabot proposes updates (.github/dependabot.yml).
+FROM ghcr.io/ggml-org/llama.cpp:server-v0.5.0@sha256:a94b642b3e2620749bf2ff5672df922c23a6202710e54a8f7667e58df70aba5a
 
 # Qwen2.5-1.5B-Instruct (Apache-2.0), 4-bit Q4_K_M: ~1 GB, and fast enough on CPU. Pinned to a
 # repository revision and checked against its published SHA-256, so a build gets exactly this
