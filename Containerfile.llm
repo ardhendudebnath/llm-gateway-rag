@@ -4,7 +4,7 @@
 # the pod starts without internet access and every replica serves exactly the same file.
 # The base is pinned by digest, the one 0.3.1 was built on, so it changes only through a change to
 # this line. Dependabot proposes updates (.github/dependabot.yml).
-FROM ghcr.io/ggml-org/llama.cpp:server-v0.5.0@sha256:a94b642b3e2620749bf2ff5672df922c23a6202710e54a8f7667e58df70aba5a
+FROM ghcr.io/ggml-org/llama.cpp:server-v1.2.0@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
 
 # Qwen2.5-1.5B-Instruct (Apache-2.0), 4-bit Q4_K_M: ~1 GB, and fast enough on CPU. Pinned to a
 # repository revision and checked against its published SHA-256, so a build gets exactly this
