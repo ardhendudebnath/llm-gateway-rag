@@ -134,6 +134,25 @@ def test_a_default_install_pulls_the_published_image_of_its_own_release():
 
 
 @needs_helm
+def test_the_bundled_datastores_run_the_pinned_digest_and_a_tag_can_still_replace_it():
+    """values.yaml keeps the digest inside `tag` (tests/unit/test_image_pins.py says why)."""
+    values = yaml.safe_load((CHART / "values.yaml").read_text(encoding="utf-8"))
+    for name in ("redis", "qdrant"):
+        (container,) = component(objects(*SECRETS), "StatefulSet", name)["spec"]["template"][
+            "spec"
+        ]["containers"]
+        image = values[name]["image"]
+        assert container["image"] == f"{image['repository']}:{image['tag']}"
+        assert "@sha256:" in container["image"]
+
+        overridden = component(
+            objects(*SECRETS, "--set", f"{name}.image.tag=x"), "StatefulSet", name
+        )
+        (container,) = overridden["spec"]["template"]["spec"]["containers"]
+        assert container["image"] == f"{image['repository']}:x", "no stale digest left behind"
+
+
+@needs_helm
 def test_the_api_finds_the_self_hosted_model_the_chart_runs(monkeypatch):
     """The route table names the model's address by NEXUSGATE_LLM_URL. The chart must set it to
     the Service it renders, or `local` reaches nothing and `default` loses its keyless fallback."""

@@ -17,7 +17,8 @@ permissions:
 # Everything this runs from outside the repository is pinned to content: actions to a commit (a
 # tag can be moved to other code), the Trivy image to a digest, kubeconform to a checksum, Python
 # tools to exact versions, and what the image job installs to hashes (.github/ci-requirements.txt).
-# The app's own dependencies are locked to hashes too (requirements.lock), for the images and tests.
+# The app's own dependencies are locked to hashes too (requirements.lock), for the images and tests,
+# and every image the stack runs is pinned by digest (tests/unit/test_image_pins.py).
 # Dependabot proposes the updates (.github/dependabot.yml); tests/unit/test_ci_workflows.py keeps
 # new steps pinned. The weekly scan (scan.yml) reuses the Trivy image.
 jobs:
@@ -257,12 +258,14 @@ jobs:
           tar xzf kubeconform.tar.gz -C "$HOME/.local/bin" kubeconform
           rm kubeconform.tar.gz
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Render and validate manifests (base + kind overlay)
+      - name: Render and validate manifests (base + kind overlay + the load test's Job)
         run: |
           for dir in infra/k8s/base infra/k8s/overlays/kind; do
             echo "== $dir"
             kubectl kustomize "$dir" | kubeconform -strict -summary -
           done
+          echo "== loadtest/job.yaml"
+          kubeconform -strict -summary loadtest/job.yaml
       # Every optional piece switched on (ci/test-values.yaml), so every template is validated.
       # The second schema location covers the Prometheus Operator CRDs the chart can render.
       - name: Lint and validate the Helm chart

@@ -103,12 +103,24 @@ def test_ci_requirements_pin_every_package_to_a_version_and_its_hashes():
         assert options and all(re.fullmatch(r"--hash=sha256:[0-9a-f]{64}", o) for o in options)
 
 
+def dependabot_updates() -> list[dict]:
+    return yaml.safe_load(text(GITHUB / "dependabot.yml"))["updates"]
+
+
+def where(update: dict) -> tuple[str, ...]:
+    return tuple(update["directories"]) if "directories" in update else (update["directory"],)
+
+
 def test_dependabot_proposes_updates_to_every_kind_of_pin():
-    config = yaml.safe_load(text(GITHUB / "dependabot.yml"))
-    assert {(u["package-ecosystem"], u["directory"]) for u in config["updates"]} == {
-        ("github-actions", "/"),
-        ("pip", "/.github"),
-        ("docker", "/"),  # the Containerfiles' FROM lines
+    assert {(u["package-ecosystem"], where(u)) for u in dependabot_updates()} == {
+        ("github-actions", ("/",)),
+        ("pip", ("/.github",)),
+        ("docker", ("/",)),  # the Containerfiles' FROM lines
+        # the images the stack runs (tests/unit/test_image_pins.py)
+        (
+            "docker",
+            ("/infra/k8s/base", "/infra/k8s/overlays/kind", "/infra/helm/nexusgate", "/loadtest"),
+        ),
     }
 
 
@@ -135,8 +147,9 @@ def test_every_base_image_is_pinned_by_digest():
 def test_dependabot_leaves_deliberate_base_changes_to_people():
     """New digests, yes. Python 3.12 means relocking requirements.lock first, and a new major
     version of the model server means re-running the answer eval first."""
-    config = yaml.safe_load(text(GITHUB / "dependabot.yml"))
-    (docker,) = [u for u in config["updates"] if u["package-ecosystem"] == "docker"]
+    (docker,) = [
+        u for u in dependabot_updates() if where(u) == ("/",) and u["package-ecosystem"] == "docker"
+    ]
     assert docker["ignore"] == [
         {
             "dependency-name": "library/python",

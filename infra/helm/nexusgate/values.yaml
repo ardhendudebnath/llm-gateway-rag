@@ -122,9 +122,13 @@ worker:
 redis:
   enabled: true
   externalUrl: "" # e.g. rediss://:password@my-redis:6380/0
+  # Pinned like the base stack's (and held equal to it by a test): the tag says which release, the
+  # digest is what runs. Both live in `tag` because that is the field Dependabot rewrites, so a new
+  # version moves both at once; a separate digest field would keep running the old image. To pick
+  # another version, set the whole tag, with or without a digest.
   image:
     repository: docker.io/redis/redis-stack-server
-    tag: 7.4.0-v8
+    tag: 7.4.0-v8@sha256:798ab84d9f266936b034ab11c4d04a2b8e4b441884c5aa7d17ac951eefdf742a
   resources:
     requests:
       cpu: 50m
@@ -139,9 +143,9 @@ redis:
 qdrant:
   enabled: true
   externalUrl: "" # e.g. https://my-cluster.qdrant.io:6333
-  image:
+  image: # pinned as Redis's is, above
     repository: docker.io/qdrant/qdrant
-    tag: v1.19.1-unprivileged
+    tag: v1.19.1-unprivileged@sha256:801777072776dc81b2a9dd2007b2ed487571f21ecd30efffd15ddb1671f2193d
   resources:
     requests:
       cpu: 100m

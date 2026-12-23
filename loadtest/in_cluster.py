@@ -9,8 +9,9 @@ which added ~2 s to about 5% of requests (server-side p95 96 ms, client-side 2,1
 the cluster, traffic goes pod to pod through the `api` Service, as a real client's would.
 
 It packs loadtest/*.py and the eval corpus into ConfigMaps, runs the stock Locust image as a Job
-in the nexusgate namespace (the admin token comes from the existing Secret, never the command
-line), streams its output, and saves the `RESULT_JSON:` line to loadtest/results/<label>.json.
+(loadtest/job.yaml) in the nexusgate namespace (the admin token comes from the existing Secret,
+never the command line), streams its output, and saves the `RESULT_JSON:` line to
+loadtest/results/<label>.json.
 """
 
 import argparse
@@ -20,12 +21,14 @@ import sys
 import time
 from pathlib import Path
 
+import yaml
+
 HERE = Path(__file__).resolve().parent
 CORPUS = HERE.parent / "eval" / "corpus"
 RESULTS = HERE / "results"
+JOB = HERE / "job.yaml"  # the Job and its pinned Locust image
 CONTEXT = "kind-nexusgate"
 NAMESPACE = "nexusgate"
-IMAGE = "docker.io/locustio/locust:2.46.6"
 
 
 def kubectl(*args: str, stdin: str | None = None, check: bool = True) -> str:
@@ -50,60 +53,21 @@ def apply_configmap(name: str, files: list[Path]) -> None:
 
 
 def job(name: str, script: str, script_args: list[str]) -> dict:
-    return {
-        "apiVersion": "batch/v1",
-        "kind": "Job",
-        "metadata": {"name": name, "labels": {"app.kubernetes.io/name": "loadtest"}},
-        "spec": {
-            "backoffLimit": 0,
-            "ttlSecondsAfterFinished": 3600,
-            "template": {
-                "metadata": {"labels": {"app.kubernetes.io/name": "loadtest"}},
-                "spec": {
-                    "restartPolicy": "Never",
-                    "containers": [
-                        {
-                            "name": "loadtest",
-                            "image": IMAGE,
-                            "command": [
-                                "python",
-                                f"/loadtest/{script}",
-                                "--base-url",
-                                "http://api:8000",
-                                "--corpus",
-                                "/corpus",
-                                "--results-dir",
-                                "/tmp/results",
-                                *script_args,
-                            ],
-                            "workingDir": "/tmp",
-                            "env": [
-                                {
-                                    "name": "NEXUSGATE_ADMIN_TOKEN",
-                                    "valueFrom": {
-                                        "secretKeyRef": {
-                                            "name": "nexusgate-secrets",
-                                            "key": "NEXUSGATE_ADMIN_TOKEN",
-                                        }
-                                    },
-                                },
-                                {"name": "PYTHONUNBUFFERED", "value": "1"},
-                            ],
-                            "resources": {"requests": {"cpu": "1", "memory": "512Mi"}},
-                            "volumeMounts": [
-                                {"name": "scripts", "mountPath": "/loadtest"},
-                                {"name": "corpus", "mountPath": "/corpus"},
-                            ],
-                        }
-                    ],
-                    "volumes": [
-                        {"name": "scripts", "configMap": {"name": "loadtest-scripts"}},
-                        {"name": "corpus", "configMap": {"name": "loadtest-corpus"}},
-                    ],
-                },
-            },
-        },
-    }
+    """job.yaml, named and told which script to run with which arguments."""
+    manifest = yaml.safe_load(JOB.read_text(encoding="utf-8"))
+    manifest["metadata"]["name"] = name
+    (container,) = manifest["spec"]["template"]["spec"]["containers"]
+    container["args"] = [
+        f"/loadtest/{script}",
+        "--base-url",
+        "http://api:8000",
+        "--corpus",
+        "/corpus",
+        "--results-dir",
+        "/tmp/results",
+        *script_args,
+    ]
+    return manifest
 
 
 def main() -> int:

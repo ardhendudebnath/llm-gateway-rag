@@ -4,6 +4,12 @@
 # Secrets (admin token, JWT secret, provider API keys) are NOT in git: the cluster-up scripts create
 # the `nexusgate-secrets` Secret from .env, generating random values for anything missing.
 #
+# Every image from outside is pinned as tag@sha256:digest. The tag is for people; the digest is
+# what runs, because a tag moves whenever upstream rebuilds it, and a pod scheduled onto a new node
+# would pull whatever it points at that day. Dependabot proposes new digests and minor versions
+# (.github/dependabot.yml), and tests/unit/test_image_pins.py fails an image left unpinned. The
+# app's own images are set by the overlays (kind: localhost/...:dev) and by the Helm chart.
+#
 # Later roadmap weeks add: langfuse (LLM tracing).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

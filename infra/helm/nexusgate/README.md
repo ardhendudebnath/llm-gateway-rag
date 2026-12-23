@@ -118,6 +118,12 @@ The semantic cache's `redisearch` index needs Redis Stack's Query Engine. On pla
 `config.NEXUSGATE_CACHE_INDEX_BACKEND: bruteforce`. Disabling a datastore without an `externalUrl`
 is refused at render time rather than producing pods that cannot start.
 
+The bundled Redis Stack and Qdrant are pinned by digest, the same images as the base stack's:
+`redis.image.tag` is `7.4.0-v8@sha256:…`, so the release names the version and the digest fixes
+the content. Both are in `tag` because that is the field Dependabot rewrites. To run another
+version, set the whole tag (`--set qdrant.image.tag=v1.19.2-unprivileged`), with or without a
+digest of its own.
+
 ## Self-hosted model
 
 ```yaml
@@ -173,8 +179,9 @@ shared across replicas.
 - `tests/unit/test_helm_chart.py` renders the chart and checks what it produces and what it refuses:
   missing or short secrets, a disabled datastore with nowhere to point, the HPA owning the replica
   count, no disruption budget on a single replica, config changes rolling the pods, non-root
-  containers everywhere, a default install pulling the images of its own release, the API's route
-  table pointing at the model's Service, and the model server's settings matching the base stack's.
+  containers everywhere, a default install pulling the images of its own release, the bundled
+  datastores running the digests the base stack pins, the API's route table pointing at the
+  model's Service, and the model server's settings matching the base stack's.
 - CI lints it and validates every rendered object with `kubeconform -strict`, including the Prometheus
   Operator CRDs, with every optional piece switched on (`ci/test-values.yaml`).
 - Every image CI builds is run as the chart runs it and smoke-tested before it can be published

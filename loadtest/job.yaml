@@ -1,0 +1,48 @@
+# The Job in_cluster.py runs: the stock Locust image, with loadtest/*.py and the eval corpus mounted
+# from ConfigMaps. in_cluster.py sets the name and the arguments (which script, which label); the
+# rest is here, as a manifest, so kubeconform validates it and Dependabot keeps the image current.
+# The image is pinned by digest, as every image the stack runs is (infra/k8s/base/kustomization.yaml).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: loadtest # replaced by in_cluster.py: loadtest-<label>
+  labels:
+    app.kubernetes.io/name: loadtest
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: loadtest
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: loadtest
+          image: docker.io/locustio/locust:2.46.6@sha256:d43616228012a7d79b883e2ecd42f87640469377f2b666c4ab27e5248dfdf35f
+          command: ["python"]
+          workingDir: /tmp
+          env:
+            - name: NEXUSGATE_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: nexusgate-secrets
+                  key: NEXUSGATE_ADMIN_TOKEN
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          resources:
+            requests:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: scripts
+              mountPath: /loadtest
+            - name: corpus
+              mountPath: /corpus
+      volumes:
+        - name: scripts
+          configMap:
+            name: loadtest-scripts
+        - name: corpus
+          configMap:
+            name: loadtest-corpus
