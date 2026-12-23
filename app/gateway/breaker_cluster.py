@@ -6,11 +6,13 @@ two replicas and a failure threshold of 3, a provider failing every other reques
 counting 2 failures and neither opening its circuit, while six users get errors. Pooled, the third
 failure opens it for everyone.
 
-Three keys per deployment, all of which expire on their own so nothing has to be cleaned up:
+Four keys per deployment, all of which expire on their own so nothing has to be cleaned up:
 
     breaker:fails:<dep>   failures counted across replicas, within a window
     breaker:open:<dep>    exists while the circuit is open; its TTL *is* the cooldown
     breaker:probe:<dep>   the right to send the one probe request after a cooldown
+    breaker:ok:<dep>      set by a success, removed by an opening: the circuit closed since it
+                          last opened, for replicas still holding it open
 
 Each replica reads the open and failure keys at most once per ``refresh_seconds`` (one pipelined
 read covering the whole chain, the same trade as the fault table), and writes only when a request
@@ -19,7 +21,10 @@ succeeds or fails.
 **When the cooldown expires, one replica probes, not all of them.** Whoever wins ``SET NX`` on the
 probe key moves its local breaker to half-open and sends the request; the others stay open until the
 next refresh tells them the answer. Without that, every replica would probe a provider that is
-probably still down.
+probably still down. A failed probe re-opens the circuit (the open key); a successful one leaves the
+ok key, and the others close on it. That key matters: a success deletes the other three, which on
+its own looks exactly like a cooldown that expired with nobody probing yet, so each replica used to
+claim a probe of its own, one after another, while serving fallbacks (found on the kind cluster).
 
 **Redis is never in the way of a request.** Every call here is best-effort: if Redis cannot be
 reached the local breakers keep their own counts and timers, which is exactly how the gateway
@@ -40,6 +45,7 @@ log = logging.getLogger(__name__)
 FAILS = "breaker:fails:{}"
 OPEN = "breaker:open:{}"
 PROBE = "breaker:probe:{}"
+OK = "breaker:ok:{}"
 
 
 class ClusterBreakers:
@@ -77,18 +83,23 @@ class ClusterBreakers:
             for name in names:
                 pipe.get(OPEN.format(name))
                 pipe.get(FAILS.format(name))
+                pipe.get(OK.format(name))
             results = await pipe.execute()
         except Exception:
             # Keep the local state and its own timers: per-replica breaking, as before.
             log.warning("could not read shared breaker state; using local only", exc_info=True)
             return
 
-        for name, open_flag, fails in zip(names, results[::2], results[1::2], strict=True):
+        rows = zip(names, results[::3], results[1::3], results[2::3], strict=True)
+        for name, open_flag, fails, ok in rows:
             breaker = breakers.get(name)
             if breaker is None:
                 continue
             if open_flag:
                 await self._adopt_open(name, breaker)
+            elif ok and breaker.state is not BreakerState.CLOSED:
+                # Another replica's request succeeded since the circuit last opened.
+                self._adopt_closed(name, breaker, int(fails or 0))
             elif breaker.state is BreakerState.OPEN:
                 # The cooldown has expired cluster-wide. One replica probes; the rest wait.
                 await self._claim_probe(name, breaker)
@@ -102,6 +113,11 @@ class ClusterBreakers:
         # Re-stamping the local timer on every refresh keeps this replica open for as long as the
         # shared key lives, so the cooldown is the cluster's, not this process's.
         breaker.adopt(state=BreakerState.OPEN, consecutive_failures=self.failure_threshold)
+
+    def _adopt_closed(self, name: str, breaker: CircuitBreaker, fails: int) -> None:
+        metrics.BREAKER_ADOPTIONS.labels(name, "closed").inc()
+        log.info("adopting a closed circuit from another replica", extra={"deployment": name})
+        breaker.adopt(state=BreakerState.CLOSED, consecutive_failures=fails)
 
     async def _claim_probe(self, name: str, breaker: CircuitBreaker) -> None:
         try:
@@ -149,7 +165,12 @@ class ClusterBreakers:
         """A success closes the circuit for every replica, not just this one."""
         breaker.record_success()
         try:
-            await self._redis.delete(FAILS.format(name), OPEN.format(name), PROBE.format(name))
+            # Still one round trip. The ok key outlives the cooldown's worth of refreshes the
+            # others need to see it; a replica idle for longer just probes for itself.
+            pipe = self._redis.pipeline(transaction=False)
+            pipe.delete(FAILS.format(name), OPEN.format(name), PROBE.format(name))
+            pipe.set(OK.format(name), "1", ex=max(int(self.cooldown_seconds), 1))
+            await pipe.execute()
         except Exception:
             log.warning("could not clear shared breaker state", exc_info=True)
 
@@ -158,7 +179,7 @@ class ClusterBreakers:
         try:
             pipe = self._redis.pipeline(transaction=False)
             pipe.set(OPEN.format(name), "1", ex=max(int(self.cooldown_seconds), 1))
-            pipe.delete(FAILS.format(name), PROBE.format(name))
+            pipe.delete(FAILS.format(name), PROBE.format(name), OK.format(name))
             await pipe.execute()
         except Exception:
             log.warning("could not publish an open circuit", exc_info=True)

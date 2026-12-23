@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from app.gateway.breaker_cluster import FAILS, OPEN, PROBE, ClusterBreakers
+from app.gateway.breaker_cluster import FAILS, OK, OPEN, PROBE, ClusterBreakers
 from app.gateway.circuit_breaker import BreakerState, CircuitBreaker
 from app.gateway.providers import ProviderError
 from app.gateway.router import LLMRouter
@@ -169,6 +169,53 @@ async def test_only_one_replica_probes_when_the_cooldown_expires(cluster_of, red
     assert await redis_pair[0].get(PROBE.format("primary")) == "1"
 
 
+async def test_a_successful_probe_closes_the_circuit_for_the_others_too(cluster_of, redis_pair):
+    """Found on the kind cluster: after the winning probe succeeded, the other pod still held the
+    circuit open, saw no open key, and claimed a probe of its own. With more replicas each one
+    queued behind the last, serving fallbacks meanwhile, to probe a provider known to be back."""
+    (a, b, c), clock = cluster_of(3)
+    a.provider.always_fail("primary", n=THRESHOLD)  # then it recovers
+    for _ in range(THRESHOLD):
+        await a.ask()
+        clock.tick()
+    for replica in (b, c):
+        await replica.ask()
+        clock.tick()
+    assert {r.primary.state for r in (a, b, c)} == {BreakerState.OPEN}
+    await redis_pair[0].delete(OPEN.format("primary"))  # cooldown over
+    clock.tick()
+
+    await a.ask()  # a wins the probe, and primary answers
+    assert a.primary.state is BreakerState.CLOSED
+    clock.tick()
+    for replica in (b, c):
+        await replica.cluster.sync(replica.router.breakers, ["primary"])
+
+    assert [r.primary.state for r in (b, c)] == [BreakerState.CLOSED] * 2, "told, not re-probed"
+    assert await redis_pair[0].get(PROBE.format("primary")) is None, "nobody claimed a probe"
+    await b.ask()
+    assert b.provider.calls[-1] == "primary"
+
+
+async def test_a_new_opening_outranks_an_earlier_success(cluster_of, redis_pair):
+    """The success marker must not close a circuit that opened again after it."""
+    (a, b), clock = cluster_of()
+    await a.ask()  # a success: the marker is set
+    assert await redis_pair[0].get(OK.format("primary")) == "1"
+    a.provider.always_fail("primary")
+    for _ in range(THRESHOLD):
+        await a.ask()
+        clock.tick()
+
+    assert await redis_pair[0].get(OK.format("primary")) is None, "the opening removed it"
+    await b.ask()
+    assert b.primary.state is BreakerState.OPEN
+    await redis_pair[0].delete(OPEN.format("primary"))  # cooldown over, nobody has probed yet
+    clock.tick()
+    await b.cluster.sync(b.router.breakers, ["primary"])
+    assert b.primary.state is BreakerState.HALF_OPEN, "with no success since, b probes"
+
+
 async def test_a_failed_probe_re_opens_the_circuit_for_everyone(cluster_of, redis_pair):
     (a, b), clock = cluster_of()
     a.provider.always_fail("primary")
@@ -204,9 +251,21 @@ async def test_the_shared_state_is_read_once_per_refresh_window(cluster_of, redi
     real = redis_pair[0].pipeline
 
     def counting(*args, **kwargs):
-        nonlocal reads
-        reads += 1
-        return real(*args, **kwargs)
+        """Count pipelines that read state; a success writes through one too."""
+        pipe = real(*args, **kwargs)
+        get, execute, queued = pipe.get, pipe.execute, []
+
+        def counting_get(*a, **kw):
+            queued.append("get")
+            return get(*a, **kw)
+
+        async def counting_execute(*a, **kw):
+            nonlocal reads
+            reads += bool(queued)
+            return await execute(*a, **kw)
+
+        pipe.get, pipe.execute = counting_get, counting_execute
+        return pipe
 
     redis_pair[0].pipeline = counting
 
