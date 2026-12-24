@@ -398,6 +398,64 @@ the 116 questions twice from the 5 frozen passages, taking turns.
 4. **It isn't much slower.** Latency at p50 is at most 1.5 times the current model's. If the host was
    too busy to say, the recommendation waits for a quiet run.
 
+**The result.** No answer came from a fallback, none was an error, and the host was never over 35%
+busy, so this time the latency counts.
+
+| | current #1 | current #2 | candidate #1 | candidate #2 |
+|---|---|---|---|---|
+| Correct (all gold facts) | 71/102 | 71/102 | **86/102** | **85/102** |
+| … paraphrases (semantic) | 47/55 | 47/55 | 48/55 | 49/55 |
+| … naming an identifier (lexical) | 17/29 | 18/29 | 25/29 | 23/29 |
+| … bare identifiers (terse) | 7/18 | 6/18 | 13/18 | 13/18 |
+| Cites a passage | 3/102 | 3/102 | **90/102** | **92/102** |
+| … one that holds the evidence | 3/102 | 3/102 | 88/102 | 91/102 |
+| Declines unanswerable questions | 8/14 | 8/14 | **14/14** | **14/14** |
+| Declines an answerable one | 0/102 | 0/102 | 7/102 | 4/102 |
+| Number or identifier found in no passage | 0/116 | 0/116 | 3/116 | 2/116 |
+| Latency p50 / p95 | 7.14 s / 12.8 s | 6.78 s / 12.6 s | 11.54 s / 27.5 s | 11.38 s / 28.5 s |
+| Completion tokens, p50 | 18 | 18 | 51 | 53 |
+
+| Question by question | Correct | Cites a passage | Declines unanswerable |
+|---|---|---|---|
+| current #1 and #2 (noise) | 4 changed | 0 changed | 0 changed |
+| candidate #1 and #2 (noise) | 7 changed | 6 changed | 0 changed |
+| candidate vs current, run 1 | +23 / −8, p = 0.011 | +88 / −1, p < 0.001 | +6 / −0, p = 0.031 |
+| candidate vs current, run 2 | +20 / −6, p = 0.009 | +90 / −1, p < 0.001 | +6 / −0, p = 0.031 |
+| | **beyond noise** | **beyond noise** | **beyond noise** |
+
+**17. The candidate answers better, and every one of the three differences is bigger than noise.**
+The gain is in the tables of near-identical rows, where the current model reads the neighbouring
+one: identifiers go from 24 of 47 to 36–38, and paraphrases barely move. It is also the first thing
+tried here that makes answers cite without making them worse. Three
+[prompt variants](#making-it-cite) bought citations with 12–17 correct answers; this model brings
+them with 14–15 more. It has its own habits, though. In both runs it answered three questions with
+nothing but `[1]`, which counts as citing and is useless. It truly declined one question whose
+answer was in front of it; the others in that row are answers with a "the context does not specify"
+attached, which the scoring reads as declining.
+
+**18. It misses the rule on speed, by 1.6–1.7 times against 1.5.** Asked directly, one request at a
+time, it reads 138 tokens/s against 175 and writes 22 against 28, so about 1.27 times slower. The
+rest is length: 51 tokens for a median answer against 18, most of them opening with "Based on the
+provided context".
+
+**19. It fits, with nothing to spare.** No restart and no OOM kill in 232 answers. The pod's own
+peak read 1,688 MiB, but that left out the weights, which were already in the node's page cache and
+charged elsewhere. Started again with that file's cache dropped, the pod was charged 1,229 MiB for
+them. Together that is about 2.83 GiB, against 2.52 for the current model.
+
+| Rule | |
+|---|---|
+| 1. Better at something | **Yes**, at all three |
+| 2. Worse at nothing | **Not to the letter**: none of the three is worse, but 3 and 2 answers hold a number no passage has, against 0. Read by hand, none states a false fact: a count ("two regions", "the later of these two") and an "e.g., 3 months" inside a refusal |
+| 3. It fits | **Yes**, by about 20 MiB |
+| 4. Not much slower | **No**: 1.62 and 1.68 times |
+
+**So the default stays, for now.** The rule was fixed first and says no, and a user would wait 11 s
+instead of 7. But what fails is mostly the length of the answers, not the model, and what it gains
+is large. The next thing to measure, under the same rule, is this model told to answer in one short
+sentence, from the 3 passages `local` ships with. Not covered here: those 3 passages, the research
+agent, and any other quantization.
+
 ## Limitations
 
 - **Lexical scoring can't read negation or synonyms.** It agreed with the hand review on 99/102,

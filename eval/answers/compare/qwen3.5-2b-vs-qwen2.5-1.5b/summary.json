@@ -1,0 +1,289 @@
+{
+  "label": "qwen3.5-2b-vs-qwen2.5-1.5b",
+  "models": [
+    "local",
+    "candidate"
+  ],
+  "repeats": 2,
+  "questions": 116,
+  "runs": {
+    "local #1": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        71,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          47,
+          55
+        ],
+        "lexical": [
+          17,
+          29
+        ],
+        "terse": [
+          7,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        3,
+        102
+      ],
+      "cited_right": [
+        3,
+        102
+      ],
+      "declined_unanswerable": [
+        8,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 7.140000000000001,
+        "p95": 12.84
+      },
+      "prompt_tokens_p50": 677.0,
+      "completion_tokens_p50": 18.0,
+      "tokens_total": 84120,
+      "cost_usd": 0,
+      "deployments": {
+        "local-qwen": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    },
+    "local #2": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        71,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          47,
+          55
+        ],
+        "lexical": [
+          18,
+          29
+        ],
+        "terse": [
+          6,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        3,
+        102
+      ],
+      "cited_right": [
+        3,
+        102
+      ],
+      "declined_unanswerable": [
+        8,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 6.775,
+        "p95": 12.63
+      },
+      "prompt_tokens_p50": 677.0,
+      "completion_tokens_p50": 18.0,
+      "tokens_total": 84055,
+      "cost_usd": 0,
+      "deployments": {
+        "local-qwen": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    },
+    "candidate #1": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 1,
+      "correct": [
+        86,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          48,
+          55
+        ],
+        "lexical": [
+          25,
+          29
+        ],
+        "terse": [
+          13,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        90,
+        102
+      ],
+      "cited_right": [
+        88,
+        102
+      ],
+      "declined_unanswerable": [
+        14,
+        14
+      ],
+      "declined_answerable": [
+        7,
+        102
+      ],
+      "unsupported": [
+        3,
+        116
+      ],
+      "latency_s": {
+        "p50": 11.54,
+        "p95": 27.53
+      },
+      "prompt_tokens_p50": 717.0,
+      "completion_tokens_p50": 51.0,
+      "tokens_total": 93565,
+      "cost_usd": 0,
+      "deployments": {
+        "local-candidate": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    },
+    "candidate #2": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        85,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          49,
+          55
+        ],
+        "lexical": [
+          23,
+          29
+        ],
+        "terse": [
+          13,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        92,
+        102
+      ],
+      "cited_right": [
+        91,
+        102
+      ],
+      "declined_unanswerable": [
+        14,
+        14
+      ],
+      "declined_answerable": [
+        4,
+        102
+      ],
+      "unsupported": [
+        2,
+        116
+      ],
+      "latency_s": {
+        "p50": 11.375,
+        "p95": 28.51
+      },
+      "prompt_tokens_p50": 717.0,
+      "completion_tokens_p50": 53.0,
+      "tokens_total": 93528,
+      "cost_usd": 0,
+      "deployments": {
+        "local-candidate": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    }
+  },
+  "noise": {
+    "local": {
+      "Correct": 4,
+      "Cites a passage": 0,
+      "Declines unanswerable": 0
+    },
+    "candidate": {
+      "Correct": 7,
+      "Cites a passage": 6,
+      "Declines unanswerable": 0
+    }
+  },
+  "comparisons": [
+    {
+      "between": "local #1 and local #2 (run-to-run noise)",
+      "cells": [
+        "4 changed",
+        "0 changed",
+        "0 changed"
+      ]
+    },
+    {
+      "between": "candidate #1 and candidate #2 (run-to-run noise)",
+      "cells": [
+        "7 changed",
+        "6 changed",
+        "0 changed"
+      ]
+    },
+    {
+      "between": "candidate vs local",
+      "cells": [
+        "+23 / \u22128, p = 0.011; +20 / \u22126, p = 0.009: **beyond noise**",
+        "+88 / \u22121, p < 0.001; +90 / \u22121, p < 0.001: **beyond noise**",
+        "+6 / \u22120, p = 0.031; +6 / \u22120, p = 0.031: **beyond noise**"
+      ]
+    }
+  ]
+}

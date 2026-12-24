@@ -1,0 +1,11 @@
+{
+  "models": [
+    "local",
+    "candidate"
+  ],
+  "repeats": 2,
+  "top_k": 5,
+  "limit": null,
+  "ids": null,
+  "started": "2026-12-24T15:05:24+00:00"
+}
