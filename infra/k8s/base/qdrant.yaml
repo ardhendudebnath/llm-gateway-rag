@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: qdrant
-          image: docker.io/qdrant/qdrant:v1.19.1-unprivileged@sha256:801777072776dc81b2a9dd2007b2ed487571f21ecd30efffd15ddb1671f2193d
+          image: docker.io/qdrant/qdrant:v1.20.4-unprivileged@sha256:da8c67842e3d12bf4c553f43187e5777a23eaa73a40ed9014a14f6d7198a048c
           env:
             - name: QDRANT__SERVICE__API_KEY
               valueFrom:

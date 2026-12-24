@@ -121,8 +121,12 @@ is refused at render time rather than producing pods that cannot start.
 The bundled Redis Stack and Qdrant are pinned by digest, the same images as the base stack's:
 `redis.image.tag` is `7.4.0-v8@sha256:…`, so the release names the version and the digest fixes
 the content. Both are in `tag` because that is the field Dependabot rewrites. To run another
-version, set the whole tag (`--set qdrant.image.tag=v1.19.2-unprivileged`), with or without a
+version, set the whole tag (`--set qdrant.image.tag=vX.Y.Z-unprivileged`), with or without a
 digest of its own.
+
+The bundled Qdrant went from 1.19 to 1.20 after chart 0.3.1. Its data came through that upgrade
+intact on the kind cluster; going back, as `helm rollback` would, was not tested, so take a
+[snapshot](https://qdrant.tech/documentation/concepts/snapshots/) first if you may need to.
 
 ## Self-hosted model
 
