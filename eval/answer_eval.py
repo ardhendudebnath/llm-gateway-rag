@@ -217,15 +217,28 @@ class Gateway:
         return r
 
     async def setup(self) -> None:
+        await self.create_key()
+        await self.ingest()
+
+    async def create_key(self, **limits: float) -> None:
+        """A key for a fresh tenant. `limits` (rate_limit_capacity, rate_limit_refill_per_sec)
+        replace the server's per-key default, which would otherwise add its waits to latency."""
         r = await self.call(
             "POST",
             "/v1/admin/keys",
             headers=self.admin,
-            json={"tenant_id": f"answer-eval-{uuid.uuid4().hex[:8]}", "name": "answer-eval"},
+            json={
+                "tenant_id": f"answer-eval-{uuid.uuid4().hex[:8]}",
+                "name": "answer-eval",
+                **limits,
+            },
         )
         r.raise_for_status()
         self.auth = {"Authorization": f"Bearer {r.json()['api_key']}"}
         self.key_id = r.json()["record"]["key_id"]
+
+    async def ingest(self) -> None:
+        """The eval corpus, through the upload endpoint and the ingestion workers."""
         jobs = []
         for name, data in load_corpus().items():
             r = await self.call(
@@ -246,10 +259,15 @@ class Gateway:
                     raise RuntimeError(f"ingestion failed: {job.get('error')}")
                 await asyncio.sleep(2)
 
-    async def teardown(self) -> None:
+    async def delete_documents(self) -> None:
         for doc_id in self.doc_ids:
             await self.call("DELETE", f"/v1/rag/documents/{doc_id}", headers=self.auth)
-        await self.call("DELETE", f"/v1/admin/keys/{self.key_id}", headers=self.admin)
+        self.doc_ids = []
+
+    async def teardown(self) -> None:
+        await self.delete_documents()
+        if self.key_id:
+            await self.call("DELETE", f"/v1/admin/keys/{self.key_id}", headers=self.admin)
         await self.client.aclose()
 
 

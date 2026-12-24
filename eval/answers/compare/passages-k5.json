@@ -1,0 +1,1659 @@
+{
+ "top_k": 5,
+ "corpus": "bf3d7dabcea624b0def2fe17fa6ea3cd5db591ad3df41bad7c2c595506d83f2c",
+ "parity_checked": [
+  "q01",
+  "q02",
+  "u01",
+  "q03",
+  "q04",
+  "q05"
+ ],
+ "questions": {
+  "q01": {
+   "question": "Who gets paged if the primary on-call engineer still hasn't acknowledged after a quarter of an hour?",
+   "passages": [
+    "On-call policy#2#c53647afd327",
+    "On-call policy#3#49006fb2c623",
+    "On-call policy#1#ffcc0672eac0",
+    "Alert thresholds#2#ed358322db54",
+    "Alert thresholds#3#d19181bd6334"
+   ]
+  },
+  "q02": {
+   "question": "How much is the on-call stipend?",
+   "passages": [
+    "On-call policy#3#49006fb2c623",
+    "Travel and expenses#3#85f22d580373",
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#0#9b124ab67a82",
+    "Travel and expenses#4#c0a5d259a5a5"
+   ]
+  },
+  "q03": {
+   "question": "When does the on-call handover take place?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#4#f8c12dd5ee49",
+    "Alert thresholds#3#d19181bd6334",
+    "Deployment process#1#c888282b6fe4",
+    "On-call policy#2#c53647afd327"
+   ]
+  },
+  "q04": {
+   "question": "How many rotations does a new engineer shadow before being scheduled as primary?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#2#c53647afd327",
+    "On-call policy#4#f8c12dd5ee49",
+    "Service catalogue#3#7977bbd91d47",
+    "Code review and continuous integration#0#2bc0af9fca8d"
+   ]
+  },
+  "q05": {
+   "question": "How big must a team be to run its own on-call rotation?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#0#9b124ab67a82",
+    "On-call policy#3#49006fb2c623",
+    "Service catalogue#2#009c6f37d17f",
+    "On-call policy#2#c53647afd327"
+   ]
+  },
+  "q06": {
+   "question": "How is incident work on a Saturday paid?",
+   "passages": [
+    "On-call policy#3#49006fb2c623",
+    "Incident response#0#1470f3573c70",
+    "Incident response#3#dc136a2dad5f",
+    "Incident response#4#da3cf9c36990",
+    "Incident response#2#2397ef9902a0"
+   ]
+  },
+  "q07": {
+   "question": "How quickly must a SEV2 be acknowledged?",
+   "passages": [
+    "Incident response#1#0a8ba4b90d37",
+    "Incident response#4#da3cf9c36990",
+    "On-call policy#2#c53647afd327",
+    "Security standards#3#ce028c884f89",
+    "Security standards#4#289e5ce4d9cd"
+   ]
+  },
+  "q08": {
+   "question": "When is the first draft of a postmortem due?",
+   "passages": [
+    "Incident response#4#da3cf9c36990",
+    "Incident response#3#dc136a2dad5f",
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Public API guidelines#1#deb162fbc54a",
+    "Deployment process#3#9d814a04462d"
+   ]
+  },
+  "q09": {
+   "question": "Which incidents require a postmortem?",
+   "passages": [
+    "Incident response#4#da3cf9c36990",
+    "Incident response#3#dc136a2dad5f",
+    "Incident response#0#1470f3573c70",
+    "Incident response#2#2397ef9902a0",
+    "Incident response#1#0a8ba4b90d37"
+   ]
+  },
+  "q10": {
+   "question": "Is the incident commander supposed to help debug the problem?",
+   "passages": [
+    "Incident response#3#dc136a2dad5f",
+    "Incident response#1#0a8ba4b90d37",
+    "Incident response#0#1470f3573c70",
+    "Incident response#4#da3cf9c36990",
+    "Incident response#2#2397ef9902a0"
+   ]
+  },
+  "q100": {
+   "question": "RB-104",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "Alert thresholds#1#c81bf938a19f",
+    "Configuration reference#3#574ac5b64cd6",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b"
+   ]
+  },
+  "q101": {
+   "question": "on-call stipend",
+   "passages": [
+    "On-call policy#3#49006fb2c623",
+    "On-call policy#4#f8c12dd5ee49",
+    "On-call policy#0#9b124ab67a82",
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#2#c53647afd327"
+   ]
+  },
+  "q102": {
+   "question": "audit log retention",
+   "passages": [
+    "Data retention and deletion#1#edb620f278f2",
+    "Service catalogue#3#7977bbd91d47",
+    "Service catalogue#1#77f0ac419ab7",
+    "Data retention and deletion#4#6383edab56f9",
+    "Data retention and deletion#3#c5efed7168eb"
+   ]
+  },
+  "q11": {
+   "question": "How often are customers updated on the status page during a full outage?",
+   "passages": [
+    "Incident response#1#0a8ba4b90d37",
+    "Incident response#3#dc136a2dad5f",
+    "Public API guidelines#1#deb162fbc54a",
+    "On-call policy#4#f8c12dd5ee49",
+    "Observability standards#3#ce539da3291e"
+   ]
+  },
+  "q12": {
+   "question": "Can I ship to production on a Friday afternoon?",
+   "passages": [
+    "Deployment process#1#c888282b6fe4",
+    "Security standards#2#93f3e4dbc0b4",
+    "Deployment process#0#b77af0c07998",
+    "Observability standards#5#b277c7d7776a",
+    "On-call policy#0#9b124ab67a82"
+   ]
+  },
+  "q13": {
+   "question": "When is the end-of-year change freeze?",
+   "passages": [
+    "Deployment process#2#3dbf25ee2506",
+    "Public API guidelines#1#deb162fbc54a",
+    "Data retention and deletion#1#edb620f278f2",
+    "On-call policy#4#f8c12dd5ee49",
+    "Code review and continuous integration#3#3070c8d295a3"
+   ]
+  },
+  "q14": {
+   "question": "What share of traffic does a new release get at first, and for how long?",
+   "passages": [
+    "Deployment process#3#9d814a04462d",
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Public API guidelines#1#deb162fbc54a",
+    "Deployment process#4#fc77c071f833",
+    "Configuration reference#1#22bd01add6d9"
+   ]
+  },
+  "q15": {
+   "question": "What error rate makes the pipeline roll a canary back automatically?",
+   "passages": [
+    "Deployment process#3#9d814a04462d",
+    "Deployment process#4#fc77c071f833",
+    "API error codes#2#edff53b4452b",
+    "Configuration reference#4#17078cd58a3a",
+    "API error codes#3#e910102ea9fb"
+   ]
+  },
+  "q16": {
+   "question": "Do I need someone's permission to roll back a release?",
+   "passages": [
+    "Deployment process#4#fc77c071f833",
+    "Deployment process#3#9d814a04462d",
+    "Security standards#4#289e5ce4d9cd",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Security standards#2#93f3e4dbc0b4"
+   ]
+  },
+  "q17": {
+   "question": "How long must I wait before dropping a column the code no longer uses?",
+   "passages": [
+    "Deployment process#5#d01e20791a15",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Deployment process#6#a58ac314ab94",
+    "Security standards#3#ce028c884f89",
+    "Configuration reference#2#799c9a60745a"
+   ]
+  },
+  "q18": {
+   "question": "When must a feature flag be removed from the code?",
+   "passages": [
+    "Deployment process#6#a58ac314ab94",
+    "Public API guidelines#1#deb162fbc54a",
+    "Deployment process#5#d01e20791a15",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Service catalogue#1#77f0ac419ab7"
+   ]
+  },
+  "q19": {
+   "question": "How often are API keys for third-party services rotated?",
+   "passages": [
+    "Security standards#1#74b1c3abf1bf",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Public API guidelines#5#8951154fb747",
+    "Public API guidelines#1#deb162fbc54a",
+    "Observability standards#1#a16dc1f77497"
+   ]
+  },
+  "q20": {
+   "question": "How long are database credentials valid?",
+   "passages": [
+    "Security standards#1#74b1c3abf1bf",
+    "Data retention and deletion#1#edb620f278f2",
+    "Data retention and deletion#3#c5efed7168eb",
+    "Security standards#2#93f3e4dbc0b4",
+    "Security standards#3#ce028c884f89"
+   ]
+  },
+  "q21": {
+   "question": "Can I use an authenticator app code to get production access?",
+   "passages": [
+    "Security standards#2#93f3e4dbc0b4",
+    "Code review and continuous integration#0#2bc0af9fca8d",
+    "Observability standards#5#b277c7d7776a",
+    "Service catalogue#2#009c6f37d17f",
+    "Code review and continuous integration#1#86c0c41cb25e"
+   ]
+  },
+  "q22": {
+   "question": "What is the deadline for patching a critical vulnerability?",
+   "passages": [
+    "Security standards#3#ce028c884f89",
+    "Deployment process#2#3dbf25ee2506",
+    "Alert thresholds#0#ba900104c200",
+    "Alert thresholds#2#ed358322db54",
+    "Public API guidelines#1#deb162fbc54a"
+   ]
+  },
+  "q23": {
+   "question": "How fast is an employee's access removed when they leave the company?",
+   "passages": [
+    "Security standards#2#93f3e4dbc0b4",
+    "Data retention and deletion#3#c5efed7168eb",
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Data retention and deletion#1#edb620f278f2",
+    "Public API guidelines#1#deb162fbc54a"
+   ]
+  },
+  "q24": {
+   "question": "After how long must an idle laptop lock its screen?",
+   "passages": [
+    "Security standards#4#289e5ce4d9cd",
+    "On-call policy#2#c53647afd327",
+    "Security standards#3#ce028c884f89",
+    "Security standards#2#93f3e4dbc0b4",
+    "Public API guidelines#5#8951154fb747"
+   ]
+  },
+  "q25": {
+   "question": "What severity is a suspected security incident before it has been triaged?",
+   "passages": [
+    "Security standards#5#db119b82ae44",
+    "Incident response#1#0a8ba4b90d37",
+    "Security standards#3#ce028c884f89",
+    "Alert thresholds#2#ed358322db54",
+    "Alert thresholds#0#ba900104c200"
+   ]
+  },
+  "q26": {
+   "question": "How long do we keep application logs?",
+   "passages": [
+    "Data retention and deletion#1#edb620f278f2",
+    "Observability standards#5#b277c7d7776a",
+    "Data retention and deletion#3#c5efed7168eb",
+    "Service catalogue#3#7977bbd91d47",
+    "Security standards#1#74b1c3abf1bf"
+   ]
+  },
+  "q27": {
+   "question": "Why are audit logs kept so long, and for how long?",
+   "passages": [
+    "Data retention and deletion#1#edb620f278f2",
+    "Service catalogue#3#7977bbd91d47",
+    "Observability standards#5#b277c7d7776a",
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Data retention and deletion#3#c5efed7168eb"
+   ]
+  },
+  "q28": {
+   "question": "When a customer closes their account, how long until their data is gone from production and from every backup?",
+   "passages": [
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Data retention and deletion#4#6383edab56f9",
+    "Data retention and deletion#1#edb620f278f2",
+    "Security standards#2#93f3e4dbc0b4",
+    "Data retention and deletion#0#fbbc4bf6f5ed"
+   ]
+  },
+  "q29": {
+   "question": "In which region are database backups stored?",
+   "passages": [
+    "Data retention and deletion#4#6383edab56f9",
+    "Data retention and deletion#1#edb620f278f2",
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Security standards#1#74b1c3abf1bf",
+    "Data retention and deletion#0#fbbc4bf6f5ed"
+   ]
+  },
+  "q30": {
+   "question": "How quickly are GDPR erasure requests handled?",
+   "passages": [
+    "Data retention and deletion#3#c5efed7168eb",
+    "Security standards#3#ce028c884f89",
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Data retention and deletion#2#25bca4c5bac2"
+   ]
+  },
+  "q31": {
+   "question": "How many items does a list endpoint return by default?",
+   "passages": [
+    "Public API guidelines#2#7f40ec1203a8",
+    "Public API guidelines#1#deb162fbc54a",
+    "Public API guidelines#5#8951154fb747",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Observability standards#1#a16dc1f77497"
+   ]
+  },
+  "q32": {
+   "question": "What is the default rate limit for an API key?",
+   "passages": [
+    "Public API guidelines#3#5c3e2040d0aa",
+    "API error codes#2#edff53b4452b",
+    "Observability standards#1#a16dc1f77497",
+    "API error codes#1#6bb0b6b2412c",
+    "Public API guidelines#2#7f40ec1203a8"
+   ]
+  },
+  "q33": {
+   "question": "How long does the server remember an idempotency key?",
+   "passages": [
+    "Public API guidelines#5#8951154fb747",
+    "Security standards#1#74b1c3abf1bf",
+    "Security standards#2#93f3e4dbc0b4",
+    "Configuration reference#1#22bd01add6d9",
+    "Data retention and deletion#3#c5efed7168eb"
+   ]
+  },
+  "q34": {
+   "question": "How much warning do customers get before an endpoint is removed?",
+   "passages": [
+    "Public API guidelines#1#deb162fbc54a",
+    "Public API guidelines#0#141898ac4172",
+    "Alert thresholds#1#c81bf938a19f",
+    "Alert thresholds#0#ba900104c200",
+    "Observability standards#3#ce539da3291e"
+   ]
+  },
+  "q35": {
+   "question": "How many approvals does a change to billing code need?",
+   "passages": [
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Travel and expenses#4#c0a5d259a5a5",
+    "Code review and continuous integration#2#45255129cee8",
+    "Code review and continuous integration#0#2bc0af9fca8d",
+    "API error codes#1#6bb0b6b2412c"
+   ]
+  },
+  "q36": {
+   "question": "How large should a pull request be at most?",
+   "passages": [
+    "Code review and continuous integration#2#45255129cee8",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Security standards#3#ce028c884f89",
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Code review and continuous integration#5#708b53e432fa"
+   ]
+  },
+  "q37": {
+   "question": "What happens to pull requests that nobody works on?",
+   "passages": [
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Code review and continuous integration#2#45255129cee8",
+    "Code review and continuous integration#5#708b53e432fa",
+    "Code review and continuous integration#1#86c0c41cb25e"
+   ]
+  },
+  "q38": {
+   "question": "What is the monthly availability target of the public API?",
+   "passages": [
+    "Observability standards#1#a16dc1f77497",
+    "Public API guidelines#1#deb162fbc54a",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Service catalogue#0#8873b01276a6",
+    "Public API guidelines#0#141898ac4172"
+   ]
+  },
+  "q39": {
+   "question": "When does a team have to pause feature work to focus on reliability?",
+   "passages": [
+    "Observability standards#2#856a47f6a00d",
+    "On-call policy#1#ffcc0672eac0",
+    "Deployment process#6#a58ac314ab94",
+    "Service catalogue#2#009c6f37d17f",
+    "Deployment process#2#3dbf25ee2506"
+   ]
+  },
+  "q40": {
+   "question": "Should high CPU usage wake somebody up at night?",
+   "passages": [
+    "Observability standards#3#ce539da3291e",
+    "Security standards#4#289e5ce4d9cd",
+    "Alert thresholds#2#ed358322db54",
+    "Alert thresholds#1#c81bf938a19f",
+    "Alert thresholds#3#d19181bd6334"
+   ]
+  },
+  "q41": {
+   "question": "What is the hotel limit for a trip to Paris?",
+   "passages": [
+    "Travel and expenses#1#c2713655b57e",
+    "Travel and expenses#2#744d84151896",
+    "Travel and expenses#4#c0a5d259a5a5",
+    "Travel and expenses#3#85f22d580373",
+    "Travel and expenses#0#0a75a879c305"
+   ]
+  },
+  "q42": {
+   "question": "What is the daily food allowance when travelling?",
+   "passages": [
+    "Travel and expenses#2#744d84151896",
+    "Travel and expenses#0#0a75a879c305",
+    "Travel and expenses#1#c2713655b57e",
+    "Travel and expenses#3#85f22d580373",
+    "Travel and expenses#4#c0a5d259a5a5"
+   ]
+  },
+  "q43": {
+   "question": "Which expense claims need a manager to approve them?",
+   "passages": [
+    "Travel and expenses#4#c0a5d259a5a5",
+    "Travel and expenses#2#744d84151896",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Travel and expenses#1#c2713655b57e",
+    "Travel and expenses#0#0a75a879c305"
+   ]
+  },
+  "q44": {
+   "question": "How quickly must the primary acknowledge a page, and how fast must they be able to get to a laptop?",
+   "passages": [
+    "On-call policy#2#c53647afd327",
+    "Security standards#4#289e5ce4d9cd",
+    "Observability standards#3#ce539da3291e",
+    "Data retention and deletion#3#c5efed7168eb",
+    "Incident response#1#0a8ba4b90d37"
+   ]
+  },
+  "q45": {
+   "question": "What p95 latency must read endpoints meet, and how much worse may a canary's p95 be before it is rolled back?",
+   "passages": [
+    "Deployment process#3#9d814a04462d",
+    "Observability standards#1#a16dc1f77497",
+    "Alert thresholds#0#ba900104c200",
+    "Public API guidelines#1#deb162fbc54a",
+    "Configuration reference#2#799c9a60745a"
+   ]
+  },
+  "q46": {
+   "question": "What are the deadlines for fixing high severity vulnerabilities and for installing OS updates?",
+   "passages": [
+    "Security standards#3#ce028c884f89",
+    "Security standards#4#289e5ce4d9cd",
+    "Incident response#1#0a8ba4b90d37",
+    "Observability standards#2#856a47f6a00d",
+    "Public API guidelines#1#deb162fbc54a"
+   ]
+  },
+  "q47": {
+   "question": "What may still be deployed during the holiday freeze, and does a rollback need approval?",
+   "passages": [
+    "Deployment process#4#fc77c071f833",
+    "Deployment process#2#3dbf25ee2506",
+    "Deployment process#1#c888282b6fe4",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "On-call policy#4#f8c12dd5ee49"
+   ]
+  },
+  "q48": {
+   "question": "How big is the home office budget and can unused money be carried over?",
+   "passages": [
+    "Travel and expenses#3#85f22d580373",
+    "Observability standards#1#a16dc1f77497",
+    "Observability standards#2#856a47f6a00d",
+    "Observability standards#3#ce539da3291e",
+    "Travel and expenses#0#0a75a879c305"
+   ]
+  },
+  "q49": {
+   "question": "What does error NG-1017 mean?",
+   "passages": [
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#3#e910102ea9fb",
+    "Public API guidelines#4#96baf232ae45"
+   ]
+  },
+  "q50": {
+   "question": "A client got NG-1023 back. What went wrong?",
+   "passages": [
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "Deployment process#4#fc77c071f833"
+   ]
+  },
+  "q51": {
+   "question": "What is the difference between NG-2002 and NG-2005?",
+   "passages": [
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#3#e910102ea9fb",
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "Configuration reference#0#889db81c793f"
+   ]
+  },
+  "q52": {
+   "question": "Which error code means an ingestion job was dead-lettered?",
+   "passages": [
+    "Configuration reference#3#574ac5b64cd6",
+    "API error codes#3#e910102ea9fb",
+    "Alert thresholds#1#c81bf938a19f",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#1#6bb0b6b2412c"
+   ]
+  },
+  "q53": {
+   "question": "What should a caller do about NG-1015?",
+   "passages": [
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#2#edff53b4452b",
+    "On-call policy#1#ffcc0672eac0"
+   ]
+  },
+  "q54": {
+   "question": "Which codes were merged into NG-1001?",
+   "passages": [
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b",
+    "API error codes#3#e910102ea9fb",
+    "Code review and continuous integration#0#2bc0af9fca8d"
+   ]
+  },
+  "q55": {
+   "question": "What does NG-2014 tell me about the gateway?",
+   "passages": [
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b",
+    "Configuration reference#1#22bd01add6d9"
+   ]
+  },
+  "q56": {
+   "question": "Why would an upload be rejected with NG-1031?",
+   "passages": [
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#3#574ac5b64cd6"
+   ]
+  },
+  "q57": {
+   "question": "If every provider in the chain is down, which code comes back and what should the client do?",
+   "passages": [
+    "API error codes#3#e910102ea9fb",
+    "API error codes#0#cb1e9b3d9308",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b"
+   ]
+  },
+  "q58": {
+   "question": "Which team owns billing-reconciler?",
+   "passages": [
+    "Service catalogue#0#8873b01276a6",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Service catalogue#2#009c6f37d17f",
+    "On-call policy#0#9b124ab67a82",
+    "Code review and continuous integration#0#2bc0af9fca8d"
+   ]
+  },
+  "q59": {
+   "question": "What tier is invoice-mailer?",
+   "passages": [
+    "Service catalogue#0#8873b01276a6",
+    "Service catalogue#1#77f0ac419ab7",
+    "API error codes#1#6bb0b6b2412c",
+    "Public API guidelines#2#7f40ec1203a8",
+    "Alert thresholds#2#ed358322db54"
+   ]
+  },
+  "q60": {
+   "question": "What is the availability target for audit-log-writer?",
+   "passages": [
+    "Service catalogue#3#7977bbd91d47",
+    "Service catalogue#1#77f0ac419ab7",
+    "Service catalogue#0#8873b01276a6",
+    "Observability standards#1#a16dc1f77497",
+    "Data retention and deletion#1#edb620f278f2"
+   ]
+  },
+  "q61": {
+   "question": "Who owns webhook-dispatcher and what tier is it?",
+   "passages": [
+    "Service catalogue#1#77f0ac419ab7",
+    "Service catalogue#0#8873b01276a6",
+    "On-call policy#0#9b124ab67a82",
+    "Service catalogue#2#009c6f37d17f",
+    "Code review and continuous integration#0#2bc0af9fca8d"
+   ]
+  },
+  "q62": {
+   "question": "What tier is search-api?",
+   "passages": [
+    "Service catalogue#0#8873b01276a6",
+    "Observability standards#1#a16dc1f77497",
+    "Public API guidelines#2#7f40ec1203a8",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Public API guidelines#1#deb162fbc54a"
+   ]
+  },
+  "q63": {
+   "question": "Is schema-registry paged at night?",
+   "passages": [
+    "Service catalogue#1#77f0ac419ab7",
+    "On-call policy#2#c53647afd327",
+    "Deployment process#5#d01e20791a15",
+    "Service catalogue#0#8873b01276a6",
+    "On-call policy#3#49006fb2c623"
+   ]
+  },
+  "q64": {
+   "question": "Which service can't be shut down without written sign-off, and from whom?",
+   "passages": [
+    "Service catalogue#3#7977bbd91d47",
+    "Observability standards#5#b277c7d7776a",
+    "Deployment process#6#a58ac314ab94",
+    "Deployment process#2#3dbf25ee2506",
+    "Service catalogue#2#009c6f37d17f"
+   ]
+  },
+  "q65": {
+   "question": "What happens to a service whose owning team is dissolved?",
+   "passages": [
+    "Service catalogue#2#009c6f37d17f",
+    "Service catalogue#0#8873b01276a6",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Observability standards#2#856a47f6a00d",
+    "Service catalogue#3#7977bbd91d47"
+   ]
+  },
+  "q66": {
+   "question": "Which runbook does ProviderCircuitOpen point to?",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "Configuration reference#1#22bd01add6d9",
+    "Observability standards#4#d5a745bb5f73",
+    "Configuration reference#2#799c9a60745a",
+    "Observability standards#1#a16dc1f77497"
+   ]
+  },
+  "q67": {
+   "question": "How long does p95 latency have to stay above 5 seconds before VerySlowResponses fires?",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "Observability standards#1#a16dc1f77497",
+    "Deployment process#3#9d814a04462d",
+    "Configuration reference#1#22bd01add6d9",
+    "Security standards#3#ce028c884f89"
+   ]
+  },
+  "q68": {
+   "question": "What severity is IngestionStalled?",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Alert thresholds#0#ba900104c200",
+    "Configuration reference#3#574ac5b64cd6",
+    "Alert thresholds#2#ed358322db54",
+    "Security standards#3#ce028c884f89"
+   ]
+  },
+  "q69": {
+   "question": "Which alert uses runbook RB-121?",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "Alert thresholds#1#c81bf938a19f",
+    "Observability standards#4#d5a745bb5f73",
+    "Observability standards#3#ce539da3291e",
+    "Alert thresholds#2#ed358322db54"
+   ]
+  },
+  "q70": {
+   "question": "What is the threshold for ElevatedErrorRate?",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "Alert thresholds#1#c81bf938a19f",
+    "Configuration reference#2#799c9a60745a",
+    "Configuration reference#1#22bd01add6d9",
+    "Observability standards#3#ce539da3291e"
+   ]
+  },
+  "q71": {
+   "question": "When does CacheHitRateCollapsed fire?",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Configuration reference#2#799c9a60745a",
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Security standards#3#ce028c884f89",
+    "Observability standards#3#ce539da3291e"
+   ]
+  },
+  "q72": {
+   "question": "How many restarts trigger WorkerPodsCrashLooping?",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Configuration reference#1#22bd01add6d9",
+    "Configuration reference#3#574ac5b64cd6",
+    "Configuration reference#2#799c9a60745a"
+   ]
+  },
+  "q73": {
+   "question": "Which alert wakes someone up when no provider in a chain is answering at all?",
+   "passages": [
+    "Alert thresholds#0#ba900104c200",
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "Alert thresholds#2#ed358322db54",
+    "Alert thresholds#3#d19181bd6334"
+   ]
+  },
+  "q74": {
+   "question": "What do we require before an alert can be silenced for more than a day?",
+   "passages": [
+    "Alert thresholds#3#d19181bd6334",
+    "Alert thresholds#0#ba900104c200",
+    "Alert thresholds#2#ed358322db54",
+    "Code review and continuous integration#3#3070c8d295a3",
+    "Observability standards#0#4bab9f626479"
+   ]
+  },
+  "q75": {
+   "question": "What is the default for EMBED_MAX_QUEUE?",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "Configuration reference#3#574ac5b64cd6",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#0#889db81c793f",
+    "Public API guidelines#3#5c3e2040d0aa"
+   ]
+  },
+  "q76": {
+   "question": "What does RETRIEVAL_CANDIDATES control?",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#3#574ac5b64cd6",
+    "Data retention and deletion#3#c5efed7168eb",
+    "Configuration reference#0#889db81c793f"
+   ]
+  },
+  "q77": {
+   "question": "What is CACHE_SIMILARITY_THRESHOLD set to by default?",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Alert thresholds#1#c81bf938a19f",
+    "Configuration reference#1#22bd01add6d9",
+    "Configuration reference#0#889db81c793f"
+   ]
+  },
+  "q78": {
+   "question": "What is MAX_UPLOAD_BYTES?",
+   "passages": [
+    "Configuration reference#3#574ac5b64cd6",
+    "Configuration reference#2#799c9a60745a",
+    "API error codes#2#edff53b4452b",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Public API guidelines#2#7f40ec1203a8"
+   ]
+  },
+  "q79": {
+   "question": "How many attempts does INGEST_MAX_ATTEMPTS allow?",
+   "passages": [
+    "Configuration reference#3#574ac5b64cd6",
+    "Alert thresholds#1#c81bf938a19f",
+    "Configuration reference#2#799c9a60745a",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Configuration reference#1#22bd01add6d9"
+   ]
+  },
+  "q80": {
+   "question": "What is BREAKER_COOLDOWN_SECONDS by default?",
+   "passages": [
+    "Configuration reference#1#22bd01add6d9",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "Configuration reference#3#574ac5b64cd6",
+    "Alert thresholds#0#ba900104c200",
+    "Configuration reference#0#889db81c793f"
+   ]
+  },
+  "q81": {
+   "question": "What does CHUNK_OVERLAP_WORDS do?",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "Code review and continuous integration#5#708b53e432fa",
+    "Configuration reference#0#889db81c793f",
+    "Code review and continuous integration#4#266bcb275b49",
+    "API error codes#1#6bb0b6b2412c"
+   ]
+  },
+  "q82": {
+   "question": "What is EMBED_BATCH_SIZE and why does it matter?",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "API error codes#3#e910102ea9fb",
+    "Code review and continuous integration#2#45255129cee8",
+    "Public API guidelines#2#7f40ec1203a8",
+    "Incident response#4#da3cf9c36990"
+   ]
+  },
+  "q83": {
+   "question": "Which value wins if the same setting is in the environment and in the .env file?",
+   "passages": [
+    "Configuration reference#4#17078cd58a3a",
+    "Configuration reference#0#889db81c793f",
+    "Configuration reference#3#574ac5b64cd6",
+    "Public API guidelines#5#8951154fb747",
+    "Code review and continuous integration#4#266bcb275b49"
+   ]
+  },
+  "q84": {
+   "question": "What happens if someone misspells a setting name?",
+   "passages": [
+    "Configuration reference#4#17078cd58a3a",
+    "Configuration reference#0#889db81c793f",
+    "Security standards#2#93f3e4dbc0b4",
+    "Configuration reference#3#574ac5b64cd6",
+    "API error codes#1#6bb0b6b2412c"
+   ]
+  },
+  "q85": {
+   "question": "NG-1017",
+   "passages": [
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#3#574ac5b64cd6"
+   ]
+  },
+  "q86": {
+   "question": "NG-2021",
+   "passages": [
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "Deployment process#2#3dbf25ee2506"
+   ]
+  },
+  "q87": {
+   "question": "NG-1026",
+   "passages": [
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#3#574ac5b64cd6"
+   ]
+  },
+  "q88": {
+   "question": "NG-2008",
+   "passages": [
+    "API error codes#3#e910102ea9fb",
+    "API error codes#4#8bfc33b3abdb",
+    "API error codes#2#edff53b4452b",
+    "API error codes#1#6bb0b6b2412c",
+    "Observability standards#4#d5a745bb5f73"
+   ]
+  },
+  "q89": {
+   "question": "EMBED_MAX_QUEUE",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "API error codes#3#e910102ea9fb",
+    "Configuration reference#3#574ac5b64cd6",
+    "Alert thresholds#1#c81bf938a19f",
+    "Observability standards#3#ce539da3291e"
+   ]
+  },
+  "q90": {
+   "question": "CACHE_MAX_ENTRIES",
+   "passages": [
+    "Configuration reference#2#799c9a60745a",
+    "Configuration reference#3#574ac5b64cd6",
+    "Alert thresholds#1#c81bf938a19f",
+    "API error codes#3#e910102ea9fb",
+    "Public API guidelines#2#7f40ec1203a8"
+   ]
+  },
+  "q91": {
+   "question": "INGEST_RETRY_BACKOFF_SECONDS",
+   "passages": [
+    "Configuration reference#3#574ac5b64cd6",
+    "API error codes#2#edff53b4452b",
+    "API error codes#3#e910102ea9fb",
+    "Alert thresholds#1#c81bf938a19f",
+    "Public API guidelines#3#5c3e2040d0aa"
+   ]
+  },
+  "q92": {
+   "question": "RATE_LIMIT_REFILL_PER_SEC default",
+   "passages": [
+    "Configuration reference#1#22bd01add6d9",
+    "Public API guidelines#3#5c3e2040d0aa",
+    "API error codes#2#edff53b4452b",
+    "Alert thresholds#1#c81bf938a19f",
+    "Observability standards#1#a16dc1f77497"
+   ]
+  },
+  "q93": {
+   "question": "usage-aggregator",
+   "passages": [
+    "Service catalogue#0#8873b01276a6",
+    "Configuration reference#1#22bd01add6d9",
+    "Public API guidelines#2#7f40ec1203a8",
+    "Configuration reference#2#799c9a60745a",
+    "API error codes#3#e910102ea9fb"
+   ]
+  },
+  "q94": {
+   "question": "export-builder owner",
+   "passages": [
+    "Service catalogue#1#77f0ac419ab7",
+    "Service catalogue#0#8873b01276a6",
+    "Service catalogue#2#009c6f37d17f",
+    "Alert thresholds#3#d19181bd6334",
+    "Incident response#4#da3cf9c36990"
+   ]
+  },
+  "q95": {
+   "question": "onboarding-wizard tier",
+   "passages": [
+    "Service catalogue#1#77f0ac419ab7",
+    "Service catalogue#0#8873b01276a6",
+    "Configuration reference#2#799c9a60745a",
+    "Observability standards#1#a16dc1f77497",
+    "Alert thresholds#0#ba900104c200"
+   ]
+  },
+  "q96": {
+   "question": "feature-flag-service",
+   "passages": [
+    "Service catalogue#1#77f0ac419ab7",
+    "Deployment process#6#a58ac314ab94",
+    "Service catalogue#0#8873b01276a6",
+    "Observability standards#4#d5a745bb5f73",
+    "Observability standards#2#856a47f6a00d"
+   ]
+  },
+  "q97": {
+   "question": "RB-114",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Alert thresholds#0#ba900104c200",
+    "API error codes#1#6bb0b6b2412c",
+    "API error codes#2#edff53b4452b",
+    "Data retention and deletion#3#c5efed7168eb"
+   ]
+  },
+  "q98": {
+   "question": "RedisMemoryHigh",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Public API guidelines#5#8951154fb747",
+    "Configuration reference#2#799c9a60745a",
+    "Code review and continuous integration#4#266bcb275b49",
+    "On-call policy#2#c53647afd327"
+   ]
+  },
+  "q99": {
+   "question": "IngestionBacklog threshold",
+   "passages": [
+    "Alert thresholds#1#c81bf938a19f",
+    "Alert thresholds#0#ba900104c200",
+    "Configuration reference#3#574ac5b64cd6",
+    "Configuration reference#2#799c9a60745a",
+    "Configuration reference#1#22bd01add6d9"
+   ]
+  },
+  "u01": {
+   "question": "How many days of paid parental leave do engineers get?",
+   "passages": [
+    "On-call policy#3#49006fb2c623",
+    "Incident response#4#da3cf9c36990",
+    "Service catalogue#3#7977bbd91d47",
+    "On-call policy#1#ffcc0672eac0",
+    "Travel and expenses#4#c0a5d259a5a5"
+   ]
+  },
+  "u02": {
+   "question": "What is the mileage rate for using a personal car on a business trip?",
+   "passages": [
+    "Travel and expenses#1#c2713655b57e",
+    "Travel and expenses#0#0a75a879c305",
+    "Travel and expenses#2#744d84151896",
+    "Travel and expenses#3#85f22d580373",
+    "On-call policy#3#49006fb2c623"
+   ]
+  },
+  "u03": {
+   "question": "Which programming languages are approved for new services?",
+   "passages": [
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Public API guidelines#1#deb162fbc54a",
+    "Observability standards#1#a16dc1f77497",
+    "Observability standards#5#b277c7d7776a",
+    "Security standards#1#74b1c3abf1bf"
+   ]
+  },
+  "u04": {
+   "question": "Which cloud provider does production run on?",
+   "passages": [
+    "On-call policy#0#9b124ab67a82",
+    "Security standards#2#93f3e4dbc0b4",
+    "Deployment process#1#c888282b6fe4",
+    "Observability standards#5#b277c7d7776a",
+    "Service catalogue#2#009c6f37d17f"
+   ]
+  },
+  "u05": {
+   "question": "How often must employees complete security awareness training?",
+   "passages": [
+    "Security standards#1#74b1c3abf1bf",
+    "Security standards#2#93f3e4dbc0b4",
+    "Security standards#3#ce028c884f89",
+    "Security standards#0#d43f94ba50c2",
+    "Security standards#4#289e5ce4d9cd"
+   ]
+  },
+  "u06": {
+   "question": "How many story points can a sprint hold?",
+   "passages": [
+    "Service catalogue#2#009c6f37d17f",
+    "Observability standards#2#856a47f6a00d",
+    "Observability standards#1#a16dc1f77497",
+    "Public API guidelines#2#7f40ec1203a8",
+    "Public API guidelines#3#5c3e2040d0aa"
+   ]
+  },
+  "u07": {
+   "question": "Which team owns the mobile app?",
+   "passages": [
+    "Service catalogue#0#8873b01276a6",
+    "Service catalogue#2#009c6f37d17f",
+    "On-call policy#0#9b124ab67a82",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Security standards#2#93f3e4dbc0b4"
+   ]
+  },
+  "u08": {
+   "question": "Which load-testing tool does the team use?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Public API guidelines#0#141898ac4172",
+    "Service catalogue#0#8873b01276a6",
+    "API error codes#3#e910102ea9fb"
+   ]
+  },
+  "u09": {
+   "question": "What is the maximum number of feature flags one service may have?",
+   "passages": [
+    "Deployment process#6#a58ac314ab94",
+    "Service catalogue#1#77f0ac419ab7",
+    "Service catalogue#0#8873b01276a6",
+    "Observability standards#2#856a47f6a00d",
+    "Observability standards#4#d5a745bb5f73"
+   ]
+  },
+  "u10": {
+   "question": "How many interviews does a senior engineering candidate go through?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "Code review and continuous integration#0#2bc0af9fca8d",
+    "On-call policy#2#c53647afd327",
+    "Service catalogue#3#7977bbd91d47",
+    "On-call policy#3#49006fb2c623"
+   ]
+  },
+  "u11": {
+   "question": "What is the budget for a team offsite?",
+   "passages": [
+    "Observability standards#2#856a47f6a00d",
+    "Travel and expenses#3#85f22d580373",
+    "Observability standards#3#ce539da3291e",
+    "Service catalogue#0#8873b01276a6",
+    "Observability standards#1#a16dc1f77497"
+   ]
+  },
+  "u13": {
+   "question": "What is the minimum password length for employee accounts?",
+   "passages": [
+    "Security standards#2#93f3e4dbc0b4",
+    "Security standards#0#d43f94ba50c2",
+    "Data retention and deletion#2#25bca4c5bac2",
+    "Observability standards#0#4bab9f626479",
+    "Security standards#1#74b1c3abf1bf"
+   ]
+  },
+  "u14": {
+   "question": "Which code formatter is required for pull requests?",
+   "passages": [
+    "Code review and continuous integration#5#708b53e432fa",
+    "Code review and continuous integration#2#45255129cee8",
+    "Code review and continuous integration#4#266bcb275b49",
+    "Code review and continuous integration#1#86c0c41cb25e",
+    "Code review and continuous integration#3#3070c8d295a3"
+   ]
+  },
+  "u15": {
+   "question": "How long is the probation period for new engineers?",
+   "passages": [
+    "On-call policy#1#ffcc0672eac0",
+    "On-call policy#2#c53647afd327",
+    "Security standards#3#ce028c884f89",
+    "On-call policy#3#49006fb2c623",
+    "Public API guidelines#1#deb162fbc54a"
+   ]
+  }
+ },
+ "chunks": {
+  "API error codes#0#cb1e9b3d9308": {
+   "title": "API error codes",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "API error codes",
+   "text": "API error codes\nEvery error the platform API returns carries a stable code in the `error.code` field.\nClients should branch on the code, never on the message text, which we reword freely."
+  },
+  "API error codes#1#6bb0b6b2412c": {
+   "title": "API error codes",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "API error codes > Client errors",
+   "text": "API error codes > Client errors\n| Code | Meaning | What the caller should do |\n|---|---|---|\n| NG-1001 | The request body is not valid JSON | Fix the payload; retrying will not help |\n| NG-1004 | A required field is missing from the request body | Add the field named in `error.field` |\n| NG-1007 | The `model` alias does not exist in the route table | Call `GET /v1/models` and use one of those aliases |\n| NG-1012 | The API key has been revoked | Issue a new key; revocation is permanent |\n| NG-1015 | The API key is valid but belongs to another tenant | Use a key issued for the tenant in the path |\n| NG-1017 | The tenant's monthly token budget is exhausted | Raise the budget or wait for the next billing period |\n| NG-1021 | The request exceeds the per-key rate limit | Back off for the seconds given in `Retry-After` |"
+  },
+  "API error codes#2#edff53b4452b": {
+   "title": "API error codes",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "API error codes > Client errors",
+   "text": "API error codes > Client errors\n| NG-1021 | The request exceeds the per-key rate limit | Back off for the seconds given in `Retry-After` |\n| NG-1023 | The prompt is longer than the model's context window | Shorten the prompt or choose a larger model |\n| NG-1026 | The uploaded document is larger than 10 MB | Split the document and upload the parts |\n| NG-1029 | The uploaded document's type is not supported | Convert it to PDF, Markdown or plain text |\n| NG-1031 | The document is a binary file disguised as text | Upload the original document instead |\n| NG-1034 | The requested document belongs to another tenant | Nothing; this is never permitted |"
+  },
+  "API error codes#3#e910102ea9fb": {
+   "title": "API error codes",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "API error codes > Server and upstream errors",
+   "text": "API error codes > Server and upstream errors\n| Code | Meaning | What the caller should do |\n|---|---|---|\n| NG-2002 | Every deployment in the route's chain failed | Retry after the `Retry-After` interval |\n| NG-2005 | The upstream provider timed out before any token arrived | Retry; the gateway has already tried the chain |\n| NG-2008 | A stream broke after it had begun | Treat the partial answer as incomplete and retry |\n| NG-2011 | The vector store is unreachable | Retry; retrieval is degraded, chat is not |\n| NG-2014 | The embedding queue is saturated | Retry with backoff; the gateway is shedding load |\n| NG-2017 | The semantic cache is unavailable | Nothing; requests are served uncached |\n| NG-2021 | An ingestion job exhausted its retries and was dead-lettered | Inspect `GET /v1/rag/jobs/{id}` and re-upload |"
+  },
+  "API error codes#4#8bfc33b3abdb": {
+   "title": "API error codes",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "API error codes > Deprecated codes",
+   "text": "API error codes > Deprecated codes\n`NG-1002` and `NG-1003` were merged into `NG-1001` in the March release. `NG-2001` was split into `NG-2002` and `NG-2005` so that callers can tell a dead chain from a slow provider.\nDeprecated codes are never reused for a different meaning."
+  },
+  "Alert thresholds#0#ba900104c200": {
+   "title": "Alert thresholds",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Alert thresholds",
+   "text": "Alert thresholds\nEvery alert below is defined in Prometheus and routed by Alertmanager.\nAn alert without a runbook is not allowed to page anyone, so each row names one.\n| Alert | Fires when | For | Severity | Runbook |\n|---|---|---|---|---|\n| HighErrorRate | 5xx responses exceed 5% of requests | 5 minutes | critical | RB-101 |\n| ElevatedErrorRate | 5xx responses exceed 1% of requests | 15 minutes | warning | RB-101 |\n| SlowResponses | p95 latency exceeds 2 seconds | 10 minutes | warning | RB-104 |\n| VerySlowResponses | p95 latency exceeds 5 seconds | 5 minutes | critical | RB-104 |\n| ProviderCircuitOpen | any deployment's circuit is open | 2 minutes | warning | RB-108 |\n| AllProvidersFailing | every deployment in a chain fails | 1 minute | critical | RB-109 |\n| IngestionBacklog | the ingestion queue exceeds 500 jobs | 10 minutes | warning | RB-112 |\n| IngestionStalled | the ingestion queue has not shrunk | 30 minutes | critical | RB-113 |"
+  },
+  "Alert thresholds#1#c81bf938a19f": {
+   "title": "Alert thresholds",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Alert thresholds",
+   "text": "Alert thresholds\n| IngestionBacklog | the ingestion queue exceeds 500 jobs | 10 minutes | warning | RB-112 |\n| IngestionStalled | the ingestion queue has not shrunk | 30 minutes | critical | RB-113 |\n| DeadLettersGrowing | dead letters increase by more than 10 | 15 minutes | warning | RB-114 |\n| CacheHitRateCollapsed | the cache hit rate falls below 10% | 30 minutes | warning | RB-118 |\n| TokenSpendSpike | hourly spend is triple the weekly average | 15 minutes | warning | RB-121 |\n| VectorStoreUnreachable | the vector store rejects connections | 2 minutes | critical | RB-124 |\n| RedisMemoryHigh | Redis uses more than 85% of its limit | 10 minutes | warning | RB-127 |\n| WorkerPodsCrashLooping | a worker restarts more than 3 times | 15 minutes | critical | RB-131 |"
+  },
+  "Alert thresholds#2#ed358322db54": {
+   "title": "Alert thresholds",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Alert thresholds > Severity means a response, not a feeling",
+   "text": "Alert thresholds > Severity means a response, not a feeling\nA critical alert pages the on-call engineer immediately, at any hour.\nA warning is delivered to `#alerts` and is picked up during business hours.\nAnything that is neither of those is a dashboard panel, not an alert."
+  },
+  "Alert thresholds#3#d19181bd6334": {
+   "title": "Alert thresholds",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Alert thresholds > Silences",
+   "text": "Alert thresholds > Silences\nA silence longer than 24 hours needs a linked issue explaining the fix and a named owner.\nSilences are reviewed every Monday at the on-call handover, and an expired silence that is renewed twice is escalated to the engineering manager."
+  },
+  "Code review and continuous integration#0#2bc0af9fca8d": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Code review and continuous integration",
+   "text": "Code review and continuous integration\nEvery change to a production repository is reviewed by at least one other engineer before it is merged.\nCode review is a shared responsibility, not a gate owned by senior engineers."
+  },
+  "Code review and continuous integration#1#86c0c41cb25e": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Code review and continuous integration > Approvals",
+   "text": "Code review and continuous integration > Approvals\nA normal change needs one approval.\nChanges to authentication, billing or infrastructure code need two approvals, and the CODEOWNERS file makes sure one of the reviewers belongs to the owning team.\nAuthors may not approve their own pull requests, even when they have admin rights."
+  },
+  "Code review and continuous integration#2#45255129cee8": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Code review and continuous integration > Pull request size",
+   "text": "Code review and continuous integration > Pull request size\nKeep pull requests under 400 changed lines.\nA larger pull request must either be split into smaller ones or link to a design document that explains the change.\nGenerated files and lock files do not count toward the limit."
+  },
+  "Code review and continuous integration#3#3070c8d295a3": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Code review and continuous integration > Review turnaround",
+   "text": "Code review and continuous integration > Review turnaround\nReviewers give a first review within one business day.\nAuthors respond to review comments within two business days, otherwise the pull request is labelled stale.\nStale pull requests are closed automatically after 14 days; they can be reopened at any time."
+  },
+  "Code review and continuous integration#4#266bcb275b49": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Code review and continuous integration > Continuous integration",
+   "text": "Code review and continuous integration > Continuous integration\nA pull request can only be merged when CI is green: linting, unit tests and integration tests must all pass.\nTest coverage may not drop by more than half a percentage point in a single pull request.\nA flaky test is quarantined within 24 hours of being reported and must be fixed within one week, or deleted if it no longer provides value."
+  },
+  "Code review and continuous integration#5#708b53e432fa": {
+   "title": "Code review and continuous integration",
+   "chunk_index": 5,
+   "page": null,
+   "heading": "Code review and continuous integration > Merging",
+   "text": "Code review and continuous integration > Merging\nWe only use squash merges, so every pull request becomes a single commit on the main branch.\nCommit messages follow the Conventional Commits format, for example \"fix: handle empty cart\"."
+  },
+  "Configuration reference#0#889db81c793f": {
+   "title": "Configuration reference",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Configuration reference",
+   "text": "Configuration reference\nEvery setting is read from the environment with the `NEXUSGATE_` prefix.\nDefaults are what the production cluster runs unless the value is overridden in the Helm values or the kustomize overlay."
+  },
+  "Configuration reference#1#22bd01add6d9": {
+   "title": "Configuration reference",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Configuration reference > Gateway",
+   "text": "Configuration reference > Gateway\n| Setting | Default | Effect |\n|---|---|---|\n| PROVIDER_TIMEOUT_SECONDS | 30 | How long one provider call may take before it counts as a timeout |\n| BREAKER_FAILURE_THRESHOLD | 3 | Consecutive failures before a deployment's circuit opens |\n| BREAKER_COOLDOWN_SECONDS | 30 | How long an open circuit stays open before one probe is allowed |\n| BREAKER_SHARED | true | Whether replicas pool their circuit state through Redis |\n| RATE_LIMIT_CAPACITY | 60 | Requests a single key may burst to |\n| RATE_LIMIT_REFILL_PER_SEC | 1 | Tokens added back to a key's bucket every second |\n| USAGE_RETENTION_DAYS | 90 | How long per-key usage records are kept |"
+  },
+  "Configuration reference#2#799c9a60745a": {
+   "title": "Configuration reference",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Configuration reference > Retrieval and caching",
+   "text": "Configuration reference > Retrieval and caching\n| Setting | Default | Effect |\n|---|---|---|\n| CACHE_SIMILARITY_THRESHOLD | 0.93 | Cosine similarity a cached answer must reach to be reused |\n| CACHE_TTL_SECONDS | 86400 | How long a cached answer may be served |\n| CACHE_MAX_ENTRIES | 10000 | Cached answers kept per tenant namespace before eviction |\n| RETRIEVAL_CANDIDATES | 20 | Passages fetched from the vector store before reranking |\n| RETRIEVAL_TOP_K | 5 | Passages kept after reranking and shown as citations |\n| CHUNK_MAX_WORDS | 180 | Longest chunk the chunker will emit |\n| CHUNK_OVERLAP_WORDS | 40 | Words repeated between neighbouring chunks |\n| EMBED_MAX_CONCURRENCY | 2 | Embedding calls allowed to run at once |\n| EMBED_MAX_QUEUE | 64 | Embedding calls allowed to wait before requests are shed |\n| EMBED_BATCH_SIZE | 32 | Chunks embedded in one call, which bounds worker memory |"
+  },
+  "Configuration reference#3#574ac5b64cd6": {
+   "title": "Configuration reference",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Configuration reference > Ingestion",
+   "text": "Configuration reference > Ingestion\n| Setting | Default | Effect |\n|---|---|---|\n| MAX_UPLOAD_BYTES | 10485760 | Largest document accepted, in bytes |\n| INGEST_MAX_ATTEMPTS | 3 | Attempts before an ingestion job is dead-lettered |\n| INGEST_RETRY_BACKOFF_SECONDS | 5 | Base delay between ingestion attempts, doubled each time |"
+  },
+  "Configuration reference#4#17078cd58a3a": {
+   "title": "Configuration reference",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Configuration reference > Precedence",
+   "text": "Configuration reference > Precedence\nEnvironment variables win over the `.env` file, which wins over the defaults in this table.\nA setting that is misspelled is ignored silently, which is why the deploy pipeline diffs the rendered environment against this reference and fails on an unknown `NEXUSGATE_` key."
+  },
+  "Data retention and deletion#0#fbbc4bf6f5ed": {
+   "title": "Data retention and deletion",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Data retention and deletion",
+   "text": "Data retention and deletion\nWe keep data only as long as we need it.\nThis policy defines retention periods by data type and how customer data is deleted."
+  },
+  "Data retention and deletion#1#edb620f278f2": {
+   "title": "Data retention and deletion",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Data retention and deletion > Retention periods",
+   "text": "Data retention and deletion > Retention periods\n| Data | Retention |\n|---|---|\n| Application logs | 30 days |\n| HTTP access logs | 90 days |\n| Distributed traces | 14 days |\n| Metrics | 13 months, so year-over-year comparisons remain possible |\n| Audit logs | 7 years, to meet financial regulations |\n| Database backups | 35 days |"
+  },
+  "Data retention and deletion#2#25bca4c5bac2": {
+   "title": "Data retention and deletion",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Data retention and deletion > Deleting customer data",
+   "text": "Data retention and deletion > Deleting customer data\nWhen a customer closes their account, their data is deleted from production systems within 30 days of account closure.\nCopies in backups are not edited; they age out as backups expire after 35 days.\nA closed account's data is therefore fully erased from all systems within 65 days."
+  },
+  "Data retention and deletion#3#c5efed7168eb": {
+   "title": "Data retention and deletion",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Data retention and deletion > Privacy requests",
+   "text": "Data retention and deletion > Privacy requests\nData subject access requests under the GDPR are answered within 30 days.\nErasure requests are processed within 14 days, which is faster than the legal maximum.\nA legal hold overrides every retention period in this document: data under a legal hold is kept until the legal team releases it."
+  },
+  "Data retention and deletion#4#6383edab56f9": {
+   "title": "Data retention and deletion",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Data retention and deletion > Backups",
+   "text": "Data retention and deletion > Backups\nWe take a full backup of every production database daily and an incremental backup every hour.\nBackups are stored in a second region: the primary region is Frankfurt and backups are kept in Dublin.\nA restore from backup is tested every month, and the result is recorded in the reliability report."
+  },
+  "Deployment process#0#b77af0c07998": {
+   "title": "Deployment process",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Deployment process",
+   "text": "Deployment process\nAll production changes go through the shipit pipeline.\nThis document describes when you may deploy, how a release is rolled out, and how to undo it."
+  },
+  "Deployment process#1#c888282b6fe4": {
+   "title": "Deployment process",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Deployment process > Deploy windows",
+   "text": "Deployment process > Deploy windows\nProduction deploys are allowed Monday to Thursday between 09:00 and 16:00 CET.\nOn Fridays deploys are allowed only until 12:00.\nDeploying outside these windows requires approval from the on-call lead of the affected service, recorded in the deploy ticket."
+  },
+  "Deployment process#2#3dbf25ee2506": {
+   "title": "Deployment process",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Deployment process > Change freeze",
+   "text": "Deployment process > Change freeze\nA company-wide change freeze runs from December 18 to January 3.\nA shorter freeze applies for the 48 hours before a major marketing launch.\nDuring a freeze only security fixes and fixes for active incidents may be deployed, and each one needs sign-off from a director."
+  },
+  "Deployment process#3#9d814a04462d": {
+   "title": "Deployment process",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Deployment process > Canary releases",
+   "text": "Deployment process > Canary releases\nEvery release starts as a canary.\nThe new version first receives 5% of traffic for 30 minutes, then 25% of traffic for another 30 minutes, and only then 100%.\nThe pipeline rolls back automatically if the canary's error rate exceeds 2% or if its p95 latency is more than 20% worse than the stable version."
+  },
+  "Deployment process#4#fc77c071f833": {
+   "title": "Deployment process",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Deployment process > Rollbacks",
+   "text": "Deployment process > Rollbacks\nAny engineer may roll back a release without asking for approval.\nRun shipit rollback with the service name; a rollback must complete within 10 minutes.\nRoll back first and investigate afterwards: a rollback is never the wrong call during an incident."
+  },
+  "Deployment process#5#d01e20791a15": {
+   "title": "Deployment process",
+   "chunk_index": 5,
+   "page": null,
+   "heading": "Deployment process > Database migrations",
+   "text": "Deployment process > Database migrations\nSchema migrations must be backward compatible with the currently deployed code.\nWe use the expand-and-contract pattern: first add the new column or table, then migrate the code, and only then remove the old structure.\nDestructive migrations, such as dropping a column, run as a separate change at least one week after the code stopped using that column."
+  },
+  "Deployment process#6#a58ac314ab94": {
+   "title": "Deployment process",
+   "chunk_index": 6,
+   "page": null,
+   "heading": "Deployment process > Feature flags",
+   "text": "Deployment process > Feature flags\nUser-facing changes ship behind a feature flag so they can be turned off without a deploy.\nA flag must be removed from the code within 60 days of the feature reaching 100% of users."
+  },
+  "Incident response#0#1470f3573c70": {
+   "title": "Incident response",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Incident response",
+   "text": "Incident response\nAn incident is any unplanned event that degrades a customer-facing service.\nAnyone at Acme Cloud may declare an incident; it is always better to declare early and downgrade later."
+  },
+  "Incident response#1#0a8ba4b90d37": {
+   "title": "Incident response",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Incident response > Severity levels",
+   "text": "Incident response > Severity levels\n| Severity | Meaning | Acknowledge within | First status page update |\n|---|---|---|---|\n| SEV1 | Full outage, data loss, or a confirmed security breach | 5 minutes | within 15 minutes |\n| SEV2 | A major feature is degraded for many customers | 15 minutes | within 30 minutes |\n| SEV3 | A minor feature is degraded and a workaround exists | next business day | not required |\n| SEV4 | Cosmetic issues with no customer impact | backlog | not required |\nA SEV1 always gets a dedicated incident commander.\nA SEV2 gets one if it lasts longer than an hour."
+  },
+  "Incident response#2#2397ef9902a0": {
+   "title": "Incident response",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Incident response > Declaring an incident",
+   "text": "Incident response > Declaring an incident\nDeclare an incident by running the incident bot in the #incidents channel.\nThe bot opens a new channel named after the date and a short description, for example #inc-20260312-login-errors, and pages the on-call engineer of the affected service."
+  },
+  "Incident response#3#dc136a2dad5f": {
+   "title": "Incident response",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Incident response > Roles",
+   "text": "Incident response > Roles\nThe incident commander coordinates the response and makes decisions; the incident commander does not debug.\nThe communications lead posts status page updates every 30 minutes during a SEV1 and keeps customer support informed.\nThe scribe records a timeline of actions and findings in the incident channel, which becomes the backbone of the postmortem."
+  },
+  "Incident response#4#da3cf9c36990": {
+   "title": "Incident response",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Incident response > Postmortems",
+   "text": "Incident response > Postmortems\nEvery SEV1 and SEV2 incident needs a postmortem.\nThe draft is due within three business days of the incident being resolved, and the review meeting must happen within five business days.\nPostmortems are blameless: they describe what happened and why the system allowed it, never who is at fault.\nEvery action item gets an owner and a due date and is tracked in the reliability backlog.\nSEV1 postmortems are shared with the whole company in the monthly engineering review."
+  },
+  "Observability standards#0#4bab9f626479": {
+   "title": "Observability standards",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Observability standards",
+   "text": "Observability standards\nEvery production service must be observable before it goes live.\nThis document sets the minimum standard for service level objectives, alerting, dashboards and logging."
+  },
+  "Observability standards#1#a16dc1f77497": {
+   "title": "Observability standards",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Observability standards > Service level objectives",
+   "text": "Observability standards > Service level objectives\nThe public API has an availability objective of 99.9% per calendar month, which is an error budget of about 43 minutes of downtime per month.\nRead endpoints must keep p95 latency under 300 ms and write endpoints under 800 ms."
+  },
+  "Observability standards#2#856a47f6a00d": {
+   "title": "Observability standards",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Observability standards > Error budget policy",
+   "text": "Observability standards > Error budget policy\nIf a service burns more than half of its monthly error budget within a single week, the team pauses feature work and spends the next sprint on reliability.\nOnce the error budget is exhausted, only bug fixes and security patches may be deployed until the budget recovers."
+  },
+  "Observability standards#3#ce539da3291e": {
+   "title": "Observability standards",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Observability standards > Alerting",
+   "text": "Observability standards > Alerting\nPage a human only for symptoms that customers can feel, such as errors or slow responses, never for causes such as high CPU.\nBurn-rate alerts page when the error budget burns 14.4 times faster than sustainable over one hour, or 6 times faster over six hours.\nEverything that is not urgent creates a ticket in the team's queue instead of a page."
+  },
+  "Observability standards#4#d5a745bb5f73": {
+   "title": "Observability standards",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Observability standards > Dashboards",
+   "text": "Observability standards > Dashboards\nEach service has a dashboard showing the four golden signals: latency, traffic, errors and saturation.\nThe dashboard is linked from the service's runbook and from every alert it sends."
+  },
+  "Observability standards#5#b277c7d7776a": {
+   "title": "Observability standards",
+   "chunk_index": 5,
+   "page": null,
+   "heading": "Observability standards > Logging",
+   "text": "Observability standards > Logging\nLogs are structured JSON, and every line includes the request_id so that a single request can be followed across services.\nPersonal data must never be written to logs.\nProduction services log at INFO level; DEBUG logging may be switched on for at most 24 hours while investigating an issue."
+  },
+  "On-call policy#0#9b124ab67a82": {
+   "title": "On-call policy",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "On-call policy",
+   "text": "On-call policy\nAcme Cloud runs a follow-the-sun support desk, but engineering on-call is owned by each product team.\nThis policy applies to every team that runs a production service."
+  },
+  "On-call policy#1#ffcc0672eac0": {
+   "title": "On-call policy",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "On-call policy > Rotation",
+   "text": "On-call policy > Rotation\nEach team runs a weekly rotation with a primary and a secondary on-call engineer.\nThe handover happens every Monday at 10:00 CET, in a short call where the outgoing primary walks the incoming one through the handover checklist.\nA team needs at least six engineers before it may run its own rotation; smaller teams share a rotation with a sibling team.\nNew hires shadow two full rotations before they are scheduled as primary.\nNobody should be on call for more than two consecutive weeks, and swaps must be recorded in the scheduling tool so that pages are routed to the right person."
+  },
+  "On-call policy#2#c53647afd327": {
+   "title": "On-call policy",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "On-call policy > Paging and escalation",
+   "text": "On-call policy > Paging and escalation\nPages are sent through Beacon, our alerting tool, by push notification and phone call.\n- The primary must acknowledge a page within 5 minutes.\n- If the primary does not acknowledge within 5 minutes, the secondary is paged.\n- After 15 minutes without acknowledgement, the engineering manager is paged.\n- After 30 minutes, the VP of Engineering is paged.\nAcknowledging a page means you are looking at it, not that it is fixed.\nWhile on call you must be able to reach a laptop with a working internet connection within 15 minutes of being paged."
+  },
+  "On-call policy#3#49006fb2c623": {
+   "title": "On-call policy",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "On-call policy > Compensation",
+   "text": "On-call policy > Compensation\nOn-call engineers receive a flat stipend of 300 euros for each week on call, whether or not they are paged.\nAny page outside business hours that takes more than 30 minutes to resolve earns two hours of time off in lieu.\nIncident work on weekends and public holidays is paid at 1.5 times the normal hourly rate."
+  },
+  "On-call policy#4#f8c12dd5ee49": {
+   "title": "On-call policy",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "On-call policy > Handover checklist",
+   "text": "On-call policy > Handover checklist\nAt every handover the outgoing primary reviews:\n- open incidents and their current owners,\n- alerts that are silenced, and when each silence expires,\n- deploys or migrations that are scheduled during the coming week,\n- anything unusual about the week, such as a customer launch or a planned vendor maintenance."
+  },
+  "Public API guidelines#0#141898ac4172": {
+   "title": "Public API guidelines",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Public API guidelines",
+   "text": "Public API guidelines\nThese guidelines keep the Acme Cloud public API consistent across teams.\nEvery new endpoint is reviewed against them before it is released."
+  },
+  "Public API guidelines#1#deb162fbc54a": {
+   "title": "Public API guidelines",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Public API guidelines > Versioning",
+   "text": "Public API guidelines > Versioning\nThe major version is part of the URL, for example /v2/projects.\nBreaking changes are only allowed in a new major version.\nWhen a new major version becomes generally available, the previous one stays supported for 12 months.\nCustomers are told about a deprecation at least six months before an endpoint is removed, and deprecated endpoints return a Sunset header with the removal date."
+  },
+  "Public API guidelines#2#7f40ec1203a8": {
+   "title": "Public API guidelines",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Public API guidelines > Pagination",
+   "text": "Public API guidelines > Pagination\nList endpoints use cursor-based pagination.\nThe default page size is 50 items and the maximum page size is 200 items.\nOffset-based pagination is not allowed for new endpoints because it becomes slow and inconsistent on large collections."
+  },
+  "Public API guidelines#3#5c3e2040d0aa": {
+   "title": "Public API guidelines",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Public API guidelines > Rate limits",
+   "text": "Public API guidelines > Rate limits\nBy default each API key may make 100 requests per second, with bursts of up to 200 requests.\nRequests over the limit receive HTTP 429 with a Retry-After header.\nEnterprise customers can ask for a higher limit of up to 1,000 requests per second."
+  },
+  "Public API guidelines#4#96baf232ae45": {
+   "title": "Public API guidelines",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Public API guidelines > Errors",
+   "text": "Public API guidelines > Errors\nErrors use a single JSON envelope with the fields code, message and request_id.\nError codes are lowercase snake_case strings such as invalid_argument or not_found, and they never change once published.\nInclude the request_id when contacting support."
+  },
+  "Public API guidelines#5#8951154fb747": {
+   "title": "Public API guidelines",
+   "chunk_index": 5,
+   "page": null,
+   "heading": "Public API guidelines > Idempotency",
+   "text": "Public API guidelines > Idempotency\nPOST endpoints that create resources accept an Idempotency-Key header.\nThe server remembers each key for 24 hours and returns the original response if the same key is sent again, so clients can safely retry after a timeout."
+  },
+  "Security standards#0#d43f94ba50c2": {
+   "title": "Security standards",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Security standards",
+   "text": "Security standards\nThese standards apply to every employee and contractor with access to Acme Cloud systems."
+  },
+  "Security standards#1#74b1c3abf1bf": {
+   "title": "Security standards",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Security standards > Secrets management",
+   "text": "Security standards > Secrets management\nSecrets live only in Keyring, our secrets vault.\nSecrets must never be committed to git, pasted into tickets, or shared in chat.\nLong-lived secrets such as API keys for third-party services are rotated every 90 days.\nDatabase credentials are not long-lived at all: the deploy pipeline issues fresh credentials for every deploy, and they expire after 24 hours."
+  },
+  "Security standards#2#93f3e4dbc0b4": {
+   "title": "Security standards",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Security standards > Production access",
+   "text": "Security standards > Production access\nAccess to production requires multi-factor authentication with a hardware security key; phone based one-time codes are not accepted.\nProduction access is granted just in time, for a maximum of eight hours per request, and every request must reference a ticket or an incident.\nManagers review their team's access every quarter.\nWhen someone leaves the company, all of their access is revoked within one hour of the HR notification."
+  },
+  "Security standards#3#ce028c884f89": {
+   "title": "Security standards",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Security standards > Vulnerability management",
+   "text": "Security standards > Vulnerability management\nDependencies are scanned for known vulnerabilities on every pull request.\nRemediation deadlines depend on severity:\n- critical vulnerabilities must be patched within 72 hours,\n- high severity vulnerabilities within 14 days,\n- medium severity vulnerabilities within 60 days,\n- low severity findings are fixed during regular maintenance."
+  },
+  "Security standards#4#289e5ce4d9cd": {
+   "title": "Security standards",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Security standards > Laptops",
+   "text": "Security standards > Laptops\nCompany laptops must use full-disk encryption and lock the screen automatically after five minutes of inactivity.\nOperating system updates must be installed within seven days of release.\nA lost or stolen laptop must be reported to the IT desk immediately so it can be wiped remotely."
+  },
+  "Security standards#5#db119b82ae44": {
+   "title": "Security standards",
+   "chunk_index": 5,
+   "page": null,
+   "heading": "Security standards > Reporting security issues",
+   "text": "Security standards > Reporting security issues\nReport any suspected security incident in the #security-alerts channel.\nUntil the security team has triaged it, a suspected security incident is handled as a SEV1."
+  },
+  "Service catalogue#0#8873b01276a6": {
+   "title": "Service catalogue",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Service catalogue",
+   "text": "Service catalogue\nEvery deployed service is listed here with its owning team and its tier.\nTier 1 means a page at any hour; tier 2 means a page during business hours; tier 3 means a ticket the owning team picks up in its next planning slot.\n| Service | Owner | Tier | Availability target |\n|---|---|---|---|\n| api-gateway | Platform | 1 | 99.95% |\n| auth-service | Identity | 1 | 99.95% |\n| billing-reconciler | Revenue | 2 | 99.5% |\n| invoice-mailer | Revenue | 3 | 99.0% |\n| usage-aggregator | Revenue | 2 | 99.5% |\n| document-ingester | Knowledge | 2 | 99.5% |\n| embedding-worker | Knowledge | 2 | 99.5% |\n| search-api | Knowledge | 1 | 99.9% |\n| notification-fanout | Growth | 3 | 99.0% |\n| onboarding-wizard | Growth | 3 | 99.0% |\n| audit-log-writer | Compliance | 1 | 99.99% |\n| export-builder | Compliance | 3 | 98.0% |\n| feature-flag-service | Platform | 1 | 99.99% |"
+  },
+  "Service catalogue#1#77f0ac419ab7": {
+   "title": "Service catalogue",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Service catalogue",
+   "text": "Service catalogue\n| onboarding-wizard | Growth | 3 | 99.0% |\n| audit-log-writer | Compliance | 1 | 99.99% |\n| export-builder | Compliance | 3 | 98.0% |\n| feature-flag-service | Platform | 1 | 99.99% |\n| schema-registry | Platform | 2 | 99.5% |\n| webhook-dispatcher | Growth | 2 | 99.5% |"
+  },
+  "Service catalogue#2#009c6f37d17f": {
+   "title": "Service catalogue",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Service catalogue > Ownership rules",
+   "text": "Service catalogue > Ownership rules\nA service without a named owning team cannot be deployed to production: the deploy pipeline checks this catalogue and fails the build.\nWhen a team is dissolved, its services are reassigned within one sprint, and until then the Platform team holds them."
+  },
+  "Service catalogue#3#7977bbd91d47": {
+   "title": "Service catalogue",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Service catalogue > Retiring a service",
+   "text": "Service catalogue > Retiring a service\nAnnounce the retirement four weeks ahead in `#engineering`, move its traffic to the replacement, keep it running with no traffic for one more week, then delete it and remove its row from this table.\nThe audit-log-writer is the one service that may never be retired without written approval from the Compliance team."
+  },
+  "Travel and expenses#0#0a75a879c305": {
+   "title": "Travel and expenses",
+   "chunk_index": 0,
+   "page": null,
+   "heading": "Travel and expenses",
+   "text": "Travel and expenses\nThis policy covers business travel, meals and equipment.\nWhen in doubt, spend company money as if it were your own."
+  },
+  "Travel and expenses#1#c2713655b57e": {
+   "title": "Travel and expenses",
+   "chunk_index": 1,
+   "page": null,
+   "heading": "Travel and expenses > Travel",
+   "text": "Travel and expenses > Travel\nBook travel through the company travel portal.\nEconomy class is the default for flights under six hours; business class may be booked for longer flights with the approval of a director.\nTrain travel is preferred over flying for journeys that take less than four hours by train.\nHotels are reimbursed up to 180 euros per night, or up to 250 euros per night in London, Paris and Zurich."
+  },
+  "Travel and expenses#2#744d84151896": {
+   "title": "Travel and expenses",
+   "chunk_index": 2,
+   "page": null,
+   "heading": "Travel and expenses > Meals",
+   "text": "Travel and expenses > Meals\nWhile travelling, meals are reimbursed up to 60 euros per day.\nAlcohol is not reimbursed, except at customer dinners approved in advance by a manager."
+  },
+  "Travel and expenses#3#85f22d580373": {
+   "title": "Travel and expenses",
+   "chunk_index": 3,
+   "page": null,
+   "heading": "Travel and expenses > Home office",
+   "text": "Travel and expenses > Home office\nEvery employee receives a home office budget of 500 euros per year for furniture and equipment such as a desk, chair or monitor.\nThe budget does not roll over into the next year."
+  },
+  "Travel and expenses#4#c0a5d259a5a5": {
+   "title": "Travel and expenses",
+   "chunk_index": 4,
+   "page": null,
+   "heading": "Travel and expenses > Submitting expenses",
+   "text": "Travel and expenses > Submitting expenses\nSubmit expense claims within 30 days of the expense, with a receipt for every item over 25 euros.\nClaims above 500 euros need approval from your manager before they are reimbursed.\nApproved claims are paid out with the next monthly salary."
+  }
+ }
+}

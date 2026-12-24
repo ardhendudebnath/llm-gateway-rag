@@ -1,0 +1,289 @@
+{
+  "label": "local-vs-mock",
+  "models": [
+    "local",
+    "mock"
+  ],
+  "repeats": 2,
+  "questions": 116,
+  "runs": {
+    "local #1": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        70,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          46,
+          55
+        ],
+        "lexical": [
+          17,
+          29
+        ],
+        "terse": [
+          7,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        3,
+        102
+      ],
+      "cited_right": [
+        3,
+        102
+      ],
+      "declined_unanswerable": [
+        8,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 8.73,
+        "p95": 19.13
+      },
+      "prompt_tokens_p50": 677.0,
+      "completion_tokens_p50": 18.0,
+      "tokens_total": 84120,
+      "cost_usd": 0,
+      "deployments": {
+        "local-qwen": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 71
+    },
+    "local #2": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        73,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          49,
+          55
+        ],
+        "lexical": [
+          18,
+          29
+        ],
+        "terse": [
+          6,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        3,
+        102
+      ],
+      "cited_right": [
+        3,
+        102
+      ],
+      "declined_unanswerable": [
+        8,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 7.96,
+        "p95": 15.55
+      },
+      "prompt_tokens_p50": 677.0,
+      "completion_tokens_p50": 18.0,
+      "tokens_total": 83996,
+      "cost_usd": 0,
+      "deployments": {
+        "local-qwen": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 11
+    },
+    "mock #1": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        0,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          0,
+          55
+        ],
+        "lexical": [
+          0,
+          29
+        ],
+        "terse": [
+          0,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        0,
+        102
+      ],
+      "cited_right": [
+        0,
+        102
+      ],
+      "declined_unanswerable": [
+        0,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 0.09,
+        "p95": 0.09
+      },
+      "prompt_tokens_p50": 461.0,
+      "completion_tokens_p50": 11.0,
+      "tokens_total": 57458,
+      "cost_usd": 0.062586,
+      "deployments": {
+        "mock-primary": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    },
+    "mock #2": {
+      "answered": 116,
+      "errors": 0,
+      "retries": 0,
+      "correct": [
+        0,
+        102
+      ],
+      "correct_by_kind": {
+        "semantic": [
+          0,
+          55
+        ],
+        "lexical": [
+          0,
+          29
+        ],
+        "terse": [
+          0,
+          18
+        ]
+      },
+      "retrieved": [
+        102,
+        102
+      ],
+      "cited": [
+        0,
+        102
+      ],
+      "cited_right": [
+        0,
+        102
+      ],
+      "declined_unanswerable": [
+        0,
+        14
+      ],
+      "declined_answerable": [
+        0,
+        102
+      ],
+      "unsupported": [
+        0,
+        116
+      ],
+      "latency_s": {
+        "p50": 0.09,
+        "p95": 0.09
+      },
+      "prompt_tokens_p50": 461.0,
+      "completion_tokens_p50": 11.0,
+      "tokens_total": 57458,
+      "cost_usd": 0.062586,
+      "deployments": {
+        "mock-primary": 116
+      },
+      "fell_back": 0,
+      "host_busy_over_threshold": 0
+    }
+  },
+  "noise": {
+    "local": {
+      "Correct": 5,
+      "Cites a passage": 0,
+      "Declines unanswerable": 0
+    },
+    "mock": {
+      "Correct": 0,
+      "Cites a passage": 0,
+      "Declines unanswerable": 0
+    }
+  },
+  "comparisons": [
+    {
+      "between": "local #1 and local #2 (run-to-run noise)",
+      "cells": [
+        "5 changed",
+        "0 changed",
+        "0 changed"
+      ]
+    },
+    {
+      "between": "mock #1 and mock #2 (run-to-run noise)",
+      "cells": [
+        "0 changed",
+        "0 changed",
+        "0 changed"
+      ]
+    },
+    {
+      "between": "mock vs local",
+      "cells": [
+        "+0 / \u221270, p < 0.001; +0 / \u221273, p < 0.001: **beyond noise**",
+        "+0 / \u22123, p = 0.250; +0 / \u22123, p = 0.250: within noise",
+        "+0 / \u22128, p = 0.008; +0 / \u22128, p = 0.008: **beyond noise**"
+      ]
+    }
+  ]
+}

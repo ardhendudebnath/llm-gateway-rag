@@ -12,13 +12,14 @@ python -m eval.answer_eval --endpoint agent --label agent-local         # the re
 python -m eval.answer_eval --ids q70,q71 --label recheck                # re-ask a few questions
 python -m eval.answer_eval --top-k 5 --label rag-local-k5               # not the route's passage count
 python -m eval.answer_eval --resummarise eval/answers/rag-local.json    # after a label change
+python -m eval.compare_models --models local,mock --label local-vs-mock --repeats 2  # side by side
 ```
 
 Raw results in [`answers/`](answers/): every question, answer and score for the one-shot runs
 (`rag-local`, and its repeat `rag-local-2`), the agent (`agent-local`, and the earlier
 `agent-local-capped`), the citation prompts (`rag-cite-*`), the passage counts (`rag-local-k5`,
-`rag-local-k3`, and their reverse-order repeats `-b`), the control, and the hand review of the
-first run (`rag-local.review.jsonl`).
+`rag-local-k3`, and their reverse-order repeats `-b`), the control, the hand review of the first
+run (`rag-local.review.jsonl`), and the side-by-side runs (`compare/`).
 
 ## Method
 
@@ -321,6 +322,63 @@ Only the self-hosted model's routes change: it is a field on the deployment (`ra
 measured, and one that reads prompts fast has less to gain, so they keep 5; so does `default` when
 it falls through to the self-hosted model, because passages are retrieved before the fallback
 chain runs. The research agent keeps its own `top_k`, also unmeasured.
+
+## Comparing models
+
+[`compare_models.py`](compare_models.py) puts the same 116 questions through several routes and
+writes them side by side. It is built so that a difference between two columns is the models':
+
+- **The same passages for everyone.** Each question's top 5 are retrieved once, reranked, and
+  frozen ([`passages-k5.json`](answers/compare/passages-k5.json)). Every route gets the prompt
+  `/v1/rag/answer` would build from them, made by the app's own function, so the latency below is
+  the model's alone. Before anything is frozen, three questions go to `/v1/rag/answer` itself, and
+  the run stops if it hands a model other passages.
+- **Its own noise, measured.** Each route answers everything twice. A difference counts only if an
+  exact paired test (McNemar, p < 0.05) says so in both pairs of runs *and* it is bigger than the
+  number of questions either route changes between its own two runs.
+- **Resumable.** Every answer is saved as it arrives, and a re-run asks only what is missing or
+  failed.
+
+The first run checks the harness, not a model choice: the self-hosted model against the `mock`
+route, which echoes the question and so must score nothing.
+
+| | local #1 | local #2 | mock #1 | mock #2 |
+|---|---|---|---|---|
+| Correct (all gold facts) | 70/102 | 73/102 | 0/102 | 0/102 |
+| … paraphrases (semantic) | 46/55 | 49/55 | 0/55 | 0/55 |
+| … naming an identifier (lexical) | 17/29 | 18/29 | 0/29 | 0/29 |
+| … bare identifiers (terse) | 7/18 | 6/18 | 0/18 | 0/18 |
+| Evidence among the passages given | 102/102 | 102/102 | 102/102 | 102/102 |
+| Cites a passage | 3/102 | 3/102 | 0/102 | 0/102 |
+| Declines unanswerable questions | 8/14 | 8/14 | 0/14 | 0/14 |
+| Number or identifier found in no passage | 0/116 | 0/116 | 0/116 | 0/116 |
+| Latency p50 / p95 (**unreliable**, see below) | 8.73 s / 19.1 s | 7.96 s / 15.6 s | 0.09 s / 0.09 s | 0.09 s / 0.09 s |
+| Tokens p50, prompt / completion | 677 / 18 | 677 / 18 | 461 / 11 | 461 / 11 |
+| Cost of the run, gateway pricing | $0 | $0 | $0.0626 | $0.0626 |
+| Errors, or answered by a fallback | 0 | 0 | 0 | 0 |
+| Asked with the host over 35% busy | 71 | 11 | 0 | 0 |
+
+| Question by question | Correct | Cites a passage | Declines unanswerable |
+|---|---|---|---|
+| local #1 and local #2 (noise) | 5 changed | 0 changed | 0 changed |
+| mock #1 and mock #2 (noise) | 0 changed | 0 changed | 0 changed |
+| mock vs local | −70 and −73, p < 0.001: **beyond noise** | −3 and −3, p = 0.25: within noise | −8 and −8, p = 0.008: **beyond noise** |
+
+**15. Two of the three differences are real, and the harness refuses the third.** Correct answers
+and declines are far outside the noise. Citations are not: 3 against 0 looks like a difference,
+and it is even repeatable, but three questions are too few to tell from chance.
+
+**16. The noise is 5 questions again.** The self-hosted model's two runs gave different text for 17
+of 116 questions and changed the score of 5, the same floor the earlier repeats measured. So two
+models have to differ by a net 6 of the 102 at the very least for this to call it, and one run with
+73 against another with 70 shows nothing: that is one model against itself. Its 70 and 73 also
+match the 70 and 71 of the earlier 5-passage runs, which went through `/v1/rag/answer`.
+
+**The latency row is not a measurement of the model.** Other work on this machine kept it up to
+99% busy during `local #1`, and 71 of its 116 answers were asked with the host over 35% busy.
+[Fewer passages](#fewer-passages) has the numbers from a quieter host: 7.1–7.3 s at p50 with the
+same 5 passages. Prompt tokens aren't comparable across these two columns either, because each
+route reports its own count and `mock` counts words, not tokens.
 
 ## Limitations
 
