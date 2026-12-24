@@ -38,11 +38,11 @@ MERGE_S, MIN_S, MAX_S, HOLD_S = 0.05, 0.1, 1.6, 6.0
 Span = tuple[str, str, bool]  # text, colour, bold
 
 
-def load_fonts() -> tuple[ImageFont.FreeTypeFont, ImageFont.FreeTypeFont]:
+def load_fonts(size: int = SIZE) -> tuple[ImageFont.FreeTypeFont, ImageFont.FreeTypeFont]:
     for regular, bold in FONTS:
         if Path(regular).exists():
-            return ImageFont.truetype(regular, SIZE), ImageFont.truetype(bold, SIZE)
-    font = ImageFont.load_default(size=SIZE)
+            return ImageFont.truetype(regular, size), ImageFont.truetype(bold, size)
+    font = ImageFont.load_default(size=size)
     return font, font
 
 
@@ -84,24 +84,30 @@ def capture(demo_args: list[str]) -> list[tuple[float, str]]:
 
 
 class Terminal:
-    def __init__(self, cols: int, rows: int, title: str):
-        self.regular, self.bold = load_fonts()
+    def __init__(self, cols: int, rows: int, title: str, scale: float = 1.0):
+        self.regular, self.bold = load_fonts(round(SIZE * scale))
+        self.scale, self.pad = scale, round(PAD * scale)
+        self.bar_h, self.line_h = round(BAR_H * scale), round(LINE_H * scale)
         self.char_w = self.regular.getlength("M")
         self.cols = cols
-        self.size = (int(PAD * 2 + cols * self.char_w), BAR_H + PAD * 2 + rows * LINE_H)
+        self.size = (
+            int(self.pad * 2 + cols * self.char_w),
+            self.bar_h + self.pad * 2 + rows * self.line_h,
+        )
         self.title = title
 
     def frame(self, rows: list[list[Span]]) -> Image.Image:
         img = Image.new("RGB", self.size, BG)
         draw = ImageDraw.Draw(img)
-        draw.rectangle((0, 0, self.size[0], BAR_H), fill=BAR)
+        draw.rectangle((0, 0, self.size[0], self.bar_h), fill=BAR)
         for i, dot in enumerate(("#f7768e", "#e0af68", "#9ece6a")):
-            x = 16 + i * 20
-            draw.ellipse((x, 10, x + 11, 21), fill=dot)
+            x, y = 16 + i * 20, 10
+            draw.ellipse([round(v * self.scale) for v in (x, y, x + 11, y + 11)], fill=dot)
         width = self.regular.getlength(self.title)
-        draw.text(((self.size[0] - width) / 2, 7), self.title, font=self.regular, fill=DIM)
+        left, top = (self.size[0] - width) / 2, round(7 * self.scale)
+        draw.text((left, top), self.title, font=self.regular, fill=DIM)
         for r, spans in enumerate(rows):
-            x, y, used = PAD, BAR_H + PAD + r * LINE_H, 0
+            x, y, used = self.pad, self.bar_h + self.pad + r * self.line_h, 0
             for text, colour, bold in spans:
                 text = text[: max(0, self.cols - used)]
                 draw.text((x, y), text, font=self.bold if bold else self.regular, fill=colour)
