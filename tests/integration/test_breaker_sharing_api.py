@@ -1,10 +1,16 @@
 """Shared breaker state through the API: what one replica learns, the next pod already knows."""
 
-import httpx
+import asyncio
 
+import httpx
+import pytest
+
+from app.api import health
 from app.core.container import build_services
 from app.core.embeddings import HashingEmbedder
+from app.gateway.breaker_cluster import OPEN, PROBE
 from app.main import create_app
+from app.observability import metrics
 from tests.conftest import ScriptedProvider, chat_body, make_routing
 from tests.integration.test_rag_api import auth
 
@@ -130,3 +136,67 @@ async def test_the_admin_view_says_nothing_is_shared_when_sharing_is_off(
 
     assert body["shared"] is None
     assert body["breakers"]["primary"]["state"] == "closed"
+
+
+async def circuit_gauge(client) -> str | None:
+    """What this replica's /metrics says about primary, as Prometheus would read it."""
+    resp = await client.get("/metrics")
+    assert resp.status_code == 200
+    series = 'nexusgate_circuit_open{deployment="primary"} '
+    return next(
+        (line.removeprefix(series) for line in resp.text.splitlines() if line.startswith(series)),
+        None,
+    )
+
+
+async def test_a_scrape_of_an_idle_replica_sees_the_recovery(settings, redis_pair, api_key):
+    """The alert is `max by (deployment)` over the pods, so one stale pod is enough to hold it."""
+    down = ScriptedProvider()
+    down.always_fail("primary")
+    async with (
+        replica(settings, redis_pair, ScriptedProvider()) as idle,
+        replica(settings, redis_pair, down) as busy,
+    ):
+        for _ in range(3):
+            await chat(busy, api_key)
+        await chat(idle, api_key)  # its only request, in the middle of the outage
+        assert await circuit_gauge(idle) == "1.0"
+
+        await redis_pair[0].delete(OPEN.format("primary"))  # the cooldown runs out
+        assert await circuit_gauge(idle) == "1.0", "nobody has shown that it recovered"
+        assert await redis_pair[0].get(PROBE.format("primary")) is None, "a scrape is no probe"
+
+        recovered = ScriptedProvider()
+        async with replica(settings, redis_pair, recovered) as other:
+            await chat(other, api_key)
+        assert recovered.calls == ["primary"]
+        # The tests share one registry; in the cluster the idle pod has its own, still at 1.
+        metrics.BREAKER_OPEN.labels("primary").set(1)
+
+        assert await circuit_gauge(idle) == "0.0"
+
+
+@pytest.mark.parametrize("shared", [True, False])
+async def test_a_scrape_is_served_while_redis_hangs(
+    services, client, api_key, provider, monkeypatch, shared
+):
+    if not shared:
+        services.router.cluster = None
+    provider.always_fail("primary")
+    for _ in range(3):
+        await chat(client, api_key)
+
+    async def hang(*_args, **_kwargs):
+        await asyncio.Event().wait()
+
+    class HangingPipeline:
+        execute = hang
+
+        def exists(self, *_keys):
+            pass
+
+    monkeypatch.setattr(health, "SCRAPE_REDIS_SECONDS", 0.05)
+    monkeypatch.setattr(services.redis, "pipeline", lambda **_: HangingPipeline())
+    monkeypatch.setattr(services.rag.jobs, "refresh_metrics", hang)
+
+    assert await asyncio.wait_for(circuit_gauge(client), 5) == "1.0"

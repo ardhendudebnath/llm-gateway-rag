@@ -30,8 +30,11 @@ LLM_FALLBACKS = Counter(
 LLM_ALL_FAILED = Counter(
     "nexusgate_llm_all_providers_failed_total", "Requests where every deployment failed", ["route"]
 )
+# Set by requests and corrected at every scrape (LLMRouter.refresh_metrics).
 BREAKER_OPEN = Gauge(
-    "nexusgate_circuit_open", "1 if the deployment's circuit breaker is open", ["deployment"]
+    "nexusgate_circuit_open",
+    "1 from the deployment's circuit opening until a success closes it, probes included",
+    ["deployment"],
 )
 
 CACHE_LOOKUPS = Counter("nexusgate_cache_lookups_total", "Semantic cache lookups", ["result"])

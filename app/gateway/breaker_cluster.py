@@ -6,13 +6,15 @@ two replicas and a failure threshold of 3, a provider failing every other reques
 counting 2 failures and neither opening its circuit, while six users get errors. Pooled, the third
 failure opens it for everyone.
 
-Four keys per deployment, all of which expire on their own so nothing has to be cleaned up:
+Five keys per deployment, all of which expire on their own so nothing has to be cleaned up:
 
     breaker:fails:<dep>   failures counted across replicas, within a window
     breaker:open:<dep>    exists while the circuit is open; its TTL *is* the cooldown
     breaker:probe:<dep>   the right to send the one probe request after a cooldown
     breaker:ok:<dep>      set by a success, removed by an opening: the circuit closed since it
                           last opened, for replicas still holding it open
+    breaker:tripped:<dep> set by an opening, removed by a success, and outlives the cooldown: what
+                          the open-circuit gauge reports, never read to route a request
 
 Each replica reads the open and failure keys at most once per ``refresh_seconds`` (one pipelined
 read covering the whole chain, the same trade as the fault table), and writes only when a request
@@ -26,18 +28,26 @@ ok key, and the others close on it. That key matters: a success deletes the othe
 its own looks exactly like a cooldown that expired with nobody probing yet, so each replica used to
 claim a probe of its own, one after another, while serving fallbacks (found on the kind cluster).
 
+**The gauge reads the tripped key, not just the open key.** ``nexusgate_circuit_open`` is refreshed
+when Prometheus scrapes, because a replica that goes idle in an outage gets no request to correct
+it, and its stale 1 kept the alert firing after recovery (found on the kind cluster). The open key
+alone would break the alert the other way: it is gone from the end of each cooldown until the next
+probe has failed, 30 s or more with a provider that hangs, so an alert that waits for two minutes of
+open circuit would start over every time.
+
 **Redis is never in the way of a request.** Every call here is best-effort: if Redis cannot be
 reached the local breakers keep their own counts and timers, which is exactly how the gateway
 behaved before any of this existed — per-replica circuit breaking, no sharing.
 """
 
+import asyncio
 import logging
 import time
 from collections.abc import Callable, Iterable, Mapping
 
 from redis.asyncio import Redis
 
-from app.gateway.circuit_breaker import BreakerState, CircuitBreaker
+from app.gateway.circuit_breaker import RECOVERY_GRACE_SECONDS, BreakerState, CircuitBreaker
 from app.observability import metrics
 
 log = logging.getLogger(__name__)
@@ -46,6 +56,7 @@ FAILS = "breaker:fails:{}"
 OPEN = "breaker:open:{}"
 PROBE = "breaker:probe:{}"
 OK = "breaker:ok:{}"
+TRIPPED = "breaker:tripped:{}"
 
 
 class ClusterBreakers:
@@ -168,7 +179,7 @@ class ClusterBreakers:
             # Still one round trip. The ok key outlives the cooldown's worth of refreshes the
             # others need to see it; a replica idle for longer just probes for itself.
             pipe = self._redis.pipeline(transaction=False)
-            pipe.delete(FAILS.format(name), OPEN.format(name), PROBE.format(name))
+            pipe.delete(*(key.format(name) for key in (FAILS, OPEN, PROBE, TRIPPED)))
             pipe.set(OK.format(name), "1", ex=max(int(self.cooldown_seconds), 1))
             await pipe.execute()
         except Exception:
@@ -179,10 +190,33 @@ class ClusterBreakers:
         try:
             pipe = self._redis.pipeline(transaction=False)
             pipe.set(OPEN.format(name), "1", ex=max(int(self.cooldown_seconds), 1))
+            pipe.set(
+                TRIPPED.format(name), "1", ex=int(self.cooldown_seconds + RECOVERY_GRACE_SECONDS)
+            )
             pipe.delete(FAILS.format(name), PROBE.format(name), OK.format(name))
             await pipe.execute()
         except Exception:
             log.warning("could not publish an open circuit", exc_info=True)
+
+    async def unrecovered(self, names: Iterable[str], *, within: float) -> dict[str, bool] | None:
+        """Which circuits have opened with no success since, or None if Redis does not answer in
+        `within` seconds.
+
+        For a scrape, so it only reads: unlike `sync` it claims no probe, moves no local breaker,
+        and does not use up the refresh window of the next request.
+        """
+        names = list(names)
+        try:
+            async with asyncio.timeout(within):
+                pipe = self._redis.pipeline(transaction=False)
+                for name in names:
+                    # The open key too: during an upgrade, an older replica sets only that one.
+                    pipe.exists(TRIPPED.format(name), OPEN.format(name))
+                results = await pipe.execute()
+        except Exception:
+            log.warning("could not read shared breaker state; using local only", exc_info=True)
+            return None
+        return {name: bool(found) for name, found in zip(names, results, strict=True)}
 
     async def states(self, names: Iterable[str]) -> dict[str, dict]:
         """What the cluster holds, for the admin view: open circuits and how long they have left."""

@@ -14,6 +14,12 @@ import time
 from collections.abc import Callable
 from enum import StrEnum
 
+# How long after its cooldown a circuit still counts as open for monitoring when no success has
+# closed it. A cooldown that has run out proves nothing: the probe may be waiting for a request, or
+# for a provider that hangs until its timeout (120 s is the longest in config/routes.yaml). But if
+# nothing has called the deployment for this long, nobody knows whether it is still down.
+RECOVERY_GRACE_SECONDS = 180.0
+
 
 class BreakerState(StrEnum):
     CLOSED = "closed"
@@ -51,6 +57,15 @@ class CircuitBreaker:
     @property
     def consecutive_failures(self) -> int:
         return self._consecutive_failures
+
+    @property
+    def unrecovered(self) -> bool:
+        """Opened, and no success since. For monitoring; `state` is what decides about traffic."""
+        since_opened = self._clock() - self._opened_at
+        return (
+            self.state is not BreakerState.CLOSED
+            and since_opened < self.cooldown_seconds + RECOVERY_GRACE_SECONDS
+        )
 
     def allow_request(self) -> bool:
         state = self.state

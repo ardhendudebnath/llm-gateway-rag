@@ -4,11 +4,12 @@ import asyncio
 
 import pytest
 
-from app.gateway.breaker_cluster import FAILS, OK, OPEN, PROBE, ClusterBreakers
-from app.gateway.circuit_breaker import BreakerState, CircuitBreaker
+from app.gateway.breaker_cluster import FAILS, OK, OPEN, PROBE, TRIPPED, ClusterBreakers
+from app.gateway.circuit_breaker import RECOVERY_GRACE_SECONDS, BreakerState, CircuitBreaker
 from app.gateway.providers import ProviderError
 from app.gateway.router import LLMRouter
 from app.gateway.schemas import ChatRequest
+from app.observability import metrics
 from tests.conftest import ScriptedProvider, make_routing
 
 THRESHOLD = 3
@@ -350,6 +351,159 @@ async def test_the_admin_view_reports_what_the_cluster_holds(cluster_of):
         "cooldown_remaining_s": 0,
         "pooled_failures": 0,
     }
+
+
+# ------------------------------------------------- the open-circuit gauge, at scrape time
+
+
+@pytest.fixture
+def gauge():
+    """The gauge without the series other tests left in it, and a scrape to read it through.
+
+    The registry belongs to the process, so every Replica here writes to the same one. A test that
+    needs a pod's own stale value puts it back with `set` first.
+    """
+    metrics.BREAKER_OPEN.clear()
+
+    async def scrape(replica: Replica, within: float = 2.0) -> dict[str, float]:
+        await replica.router.refresh_metrics(within=within)
+        return {
+            sample.labels["deployment"]: sample.value
+            for family in metrics.BREAKER_OPEN.collect()
+            for sample in family.samples
+        }
+
+    yield scrape
+    metrics.BREAKER_OPEN.clear()
+
+
+async def open_circuit(replica: Replica, clock: Clock) -> None:
+    replica.provider.always_fail("primary", n=THRESHOLD)  # then it recovers
+    for _ in range(THRESHOLD):
+        await replica.ask()
+        clock.tick()
+    assert replica.primary.state is BreakerState.OPEN
+
+
+async def test_an_idle_replica_reports_a_recovery_it_took_no_part_in(cluster_of, redis_pair, gauge):
+    """Found on the kind cluster: a pod started by the HPA in an outage served one request, got no
+    more, and exported 1 for good. The alert was still firing minutes after the recovery."""
+    (a, b), clock = cluster_of()
+    await open_circuit(b, clock)
+    await a.ask()  # a adopts the open circuit, and this is the last request it ever gets
+    assert a.primary.state is BreakerState.OPEN
+    assert (await gauge(a))["primary"] == 1
+    await redis_pair[0].delete(OPEN.format("primary"))  # cooldown over
+    clock.tick()
+
+    await b.ask()  # b probes, and primary answers
+    assert b.primary.state is BreakerState.CLOSED
+    metrics.BREAKER_OPEN.labels("primary").set(1)  # what a's own process still holds
+
+    assert (await gauge(a))["primary"] == 0
+
+
+async def test_a_scrape_claims_no_probe_and_moves_no_breaker(cluster_of, redis_pair, gauge):
+    (a, b), clock = cluster_of()
+    await open_circuit(a, clock)
+    await redis_pair[0].delete(OPEN.format("primary"))  # cooldown over: a sync would now claim it
+    clock.tick()
+
+    await gauge(a)
+
+    assert await redis_pair[0].get(PROBE.format("primary")) is None
+    assert a.primary.state is BreakerState.OPEN
+    await a.ask()  # the scrape did not use up the refresh window either: a probes at once
+    assert a.provider.calls[-1] == "primary"
+    assert a.primary.state is BreakerState.CLOSED
+    assert b.provider.calls == []
+
+
+async def test_the_gauge_holds_while_a_probe_is_pending(cluster_of, redis_pair, gauge):
+    """The alert waits for two minutes of open circuit. The open key is gone from the end of each
+    cooldown until the next probe has failed, which takes 30 s if the provider hangs, so a gauge
+    that followed only that key would restart the wait every time and never alert."""
+    (a, b), clock = cluster_of()
+    await open_circuit(a, clock)
+    await redis_pair[0].delete(OPEN.format("primary"))
+    clock.tick()
+    seen = {}
+
+    async def scraped_while_the_probe_hangs():
+        seen["a"], seen["b"] = await gauge(a), await gauge(b)
+
+    a.provider.script("primary", scraped_while_the_probe_hangs)
+    await a.ask()
+
+    assert [seen[pod]["primary"] for pod in ("a", "b")] == [1, 1]
+    assert (await gauge(b))["primary"] == 0, "and the probe's success ends it"
+
+
+async def test_a_circuit_nobody_tries_again_stops_counting_as_open(cluster_of, redis_pair, gauge):
+    """Without traffic there is no probe, so no success either: the alert must still end."""
+    (a, _), clock = cluster_of()
+    await open_circuit(a, clock)
+
+    ttl = await redis_pair[0].ttl(TRIPPED.format("primary"))
+    assert COOLDOWN < ttl <= COOLDOWN + RECOVERY_GRACE_SECONDS
+    await redis_pair[0].delete(OPEN.format("primary"), TRIPPED.format("primary"))  # both expired
+
+    assert (await gauge(a))["primary"] == 0
+
+
+async def test_an_open_circuit_from_a_replica_without_the_tripped_key_counts(
+    cluster_of, redis_pair, gauge
+):
+    (a, _), _ = cluster_of()
+    await a.ask()
+    await redis_pair[0].set(OPEN.format("primary"), "1", ex=30)  # a pod still on 0.3.3
+
+    assert (await gauge(a))["primary"] == 1
+
+
+async def test_a_scrape_adds_no_deployment_this_replica_never_reported(cluster_of, gauge):
+    (a, b), clock = cluster_of()
+    assert await gauge(a) == {}, "a fresh pod exports nothing"
+
+    await open_circuit(b, clock)
+
+    assert await gauge(a) == {"primary": 1, "secondary": 0}, "and never 'local', which had no call"
+
+
+@pytest.mark.parametrize("failure", ["refused", "hangs"])
+async def test_without_redis_the_gauge_follows_the_local_breaker(cluster_of, gauge, failure):
+    (a, _), clock = cluster_of()
+    await open_circuit(a, clock)
+
+    class Pipeline:
+        def exists(self, *_keys):
+            pass
+
+        async def execute(self):
+            if failure == "hangs":
+                await asyncio.Event().wait()
+            raise ConnectionError("redis gone")
+
+    a.cluster._redis.pipeline = lambda **_: Pipeline()
+
+    assert (await gauge(a, within=0.05))["primary"] == 1
+    clock.tick(COOLDOWN + RECOVERY_GRACE_SECONDS)
+    assert (await gauge(a, within=0.05))["primary"] == 0, "a guess that old is no reason to alert"
+
+
+async def test_without_sharing_the_gauge_follows_the_local_breaker(cluster_of, gauge):
+    (a, _), clock = cluster_of()
+    a.router.cluster = None
+    await open_circuit(a, clock)
+    assert (await gauge(a))["primary"] == 1
+
+    clock.tick(COOLDOWN)
+    assert a.primary.state is BreakerState.HALF_OPEN
+    assert (await gauge(a))["primary"] == 1, "a finished cooldown is not a recovery"
+
+    await a.ask()
+    metrics.BREAKER_OPEN.labels("primary").set(1)
+    assert (await gauge(a))["primary"] == 0
 
 
 async def test_a_client_error_clears_the_pooled_failures(cluster_of, redis_pair):

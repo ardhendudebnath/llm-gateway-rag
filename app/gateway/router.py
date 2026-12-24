@@ -130,6 +130,26 @@ class LLMRouter:
         if self.cluster is not None:
             await self.cluster.sync(self.breakers, list(self.breakers))
 
+    async def refresh_metrics(self, *, within: float) -> None:
+        """Called when /metrics is scraped: correct the open-circuit gauge.
+
+        Requests set it, so a replica that stops getting them would report its last value for good.
+        Only deployments this replica already reports are corrected; the others stay absent. The
+        shared state decides, and this replica's own breakers do without sharing or without Redis.
+        """
+        reported = {
+            sample.labels["deployment"]
+            for family in metrics.BREAKER_OPEN.collect()
+            for sample in family.samples
+        }
+        names = sorted(reported & self.breakers.keys())
+        if not names:
+            return
+        shared = await self.cluster.unrecovered(names, within=within) if self.cluster else None
+        for name in names:
+            is_open = self.breakers[name].unrecovered if shared is None else shared[name]
+            metrics.BREAKER_OPEN.labels(name).set(int(is_open))
+
     async def _failed(self, name: str, breaker: CircuitBreaker) -> bool:
         """Record a failure, and report whether the circuit is now open — here or cluster-wide."""
         if self.cluster is not None:
