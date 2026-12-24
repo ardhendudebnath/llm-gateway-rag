@@ -4,7 +4,8 @@
 circuit breakers in agreement through Redis. Its unit tests run every replica in one process
 against fakeredis; this is the same behaviour checked on the kind cluster, with two API pods and
 the real Redis, by [`breaker_check.py`](breaker_check.py). It found one thing the unit tests could
-not, which is now fixed.
+not, which is now fixed. The gauge and the alert that watch the circuit are checked separately, on
+six pods: [below](#the-gauge-and-the-alert-on-an-idle-pod).
 
 **Setup.** kind on Podman, one node, 2 API pods (the HPA's minimum), the defaults: a circuit opens
 after 3 failures, cools down for 30 s, replicas re-read the shared state at most once a second, and
@@ -54,3 +55,40 @@ cluster run after it shows `adoptions:closed` where the extra probe used to be.
 
 **Not measured here:** more than two replicas, where the fix matters most (the queueing above is
 reasoned from the code, not timed), and real providers, whose probes take longer than the mock's.
+
+## The gauge and the alert on an idle pod
+
+`nexusgate_circuit_open` used to be set only by requests. A pod that got no more of them during an
+outage kept its 1, and `NexusGateCircuitBreakerOpen` takes the `max` over the pods, so one such pod
+kept the alert firing after the provider was back. Seen on the kind cluster on 2026-12-24; now
+every scrape corrects the gauge from the shared state.
+
+[`gauge_check.py`](gauge_check.py) replays it on six API pods. One gets a single request, the one
+whose failure opens the circuit. One gets a single healthy request before the outage. The other four
+share 30 requests/s. `mock-primary` fails every call until the alert fires, then recovers. Gauges
+and alert are read from Prometheus (a scrape every 5 s, rules evaluated every 15 s).
+
+| 2026-12-24, one run each | before the fix | after the fix |
+|---|---|---|
+| idle pod's gauge during the outage | 1 in 26 of 26 samples | 1 in 25 of 25 |
+| gauge of the pod idle since before it | 0 in 26 of 26: it never learned | 1 in 25 of 25 |
+| alert fires | 135 s into the outage | 130 s |
+| idle pod's gauge after the recovery | **1**, still there after 75 s | **0** at the first look, 5 s later |
+| alert after the recovery | **still firing after 75 s**, when the check stops | **gone within 10 s** |
+| probes claimed by the two idle pods | 0 | 0 |
+| failed requests, of about 4,800 to 6,800 | 0 | 0 |
+
+- **The alert still fires on time.** The circuit was probed at the end of each cooldown, and no
+  sample showed the gauge dip there, so the rule's two minutes were not interrupted.
+- **A scrape is not a probe.** Prometheus scraped the idle pods every 5 s throughout and neither
+  claimed one; the busy pods claimed the same five in both runs.
+- **Every pod now agrees**, so a sum over the pods, like the dashboard's "open breakers", reads 6 for
+  one open circuit on six pods, where it used to read 2 or 3.
+
+Both runs used the same image apart from the `app` package. The API was held at six pods, because
+the autoscaler could otherwise have removed the idle one. An earlier pair of runs, with a draft of
+the script, gave the same result, with the alert gone within 5 s.
+
+**Not measured here:** a provider that hangs instead of failing at once. That is the case where a
+gauge following only the open key would drop to 0 for the length of every probe; a unit test covers
+it.
