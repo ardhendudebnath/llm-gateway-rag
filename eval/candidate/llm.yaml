@@ -1,0 +1,93 @@
+# A candidate to replace the self-hosted model, next to it on the kind cluster for a comparison
+# (eval/ANSWERS.md, "A second local model"). Not part of any stack. The same server, settings and
+# resources as infra/k8s/base/llm.yaml (a test holds them equal), with another model in the image:
+#
+#   podman build -f Containerfile.llm -t localhost/nexusgate-llm-candidate:dev \
+#     --build-arg MODEL_REPO=unsloth/Qwen3.5-2B-GGUF \
+#     --build-arg MODEL_REVISION=f6d5376be1edb4d416d56da11e5397a961aca8ae \
+#     --build-arg MODEL_FILE=Qwen3.5-2B-Q4_K_M.gguf \
+#     --build-arg MODEL_SHA256=aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223 .
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-candidate
+  namespace: nexusgate
+  labels:
+    app.kubernetes.io/name: llm-candidate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: llm-candidate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: llm-candidate
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: llm
+          image: localhost/nexusgate-llm-candidate:dev
+          imagePullPolicy: Never
+          env:
+            - name: LLAMA_ARG_THREADS
+              value: "4"
+            - name: LLAMA_ARG_N_PARALLEL
+              value: "2"
+            - name: LLAMA_ARG_CTX_SIZE
+              value: "8192"
+            - name: LLAMA_ARG_CACHE_RAM
+              value: "512"
+            - name: LLAMA_ARG_ALIAS
+              value: qwen3.5-2b
+            # Qwen3.5 can think before it answers, and the server turns that on for a template that
+            # allows it. Off: the current model doesn't, and on a CPU a hidden page of reasoning
+            # per answer would be measured as latency.
+            - name: LLAMA_ARG_REASONING
+              value: "off"
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "4"
+              memory: 3Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: llm-candidate
+  namespace: nexusgate
+  labels:
+    app.kubernetes.io/name: llm-candidate
+spec:
+  selector:
+    app.kubernetes.io/name: llm-candidate
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

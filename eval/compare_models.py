@@ -17,6 +17,9 @@ Scoring is answer_eval.py's, unchanged. What differs, and why:
   questions whose score changes between its own runs are the noise floor. A difference between
   two models counts only if a paired test says so (exact McNemar, p < 0.05) and it is bigger than
   that floor, in every pair of runs.
+* It can bring its own routes. --routes names a route table that is live for the run only, as a
+  canary taking all traffic, so a candidate model needs no change to config/routes.yaml. Routes it
+  leaves out don't answer meanwhile: for a test cluster, not one that is serving people.
 * It says who answered. A route that fell back to another deployment is not measuring its own
   model, so the report counts answers per deployment and how many fell back.
 """
@@ -197,6 +200,33 @@ async def check_parity(gw: Gateway, store: PassageStore, wanted: list[Item], mod
         store.parity_checked.append(item.id)
 
 
+# --- routes that exist for the run only ---------------------------------------------------------
+
+ROUTES_NOTE = "eval.compare_models"  # tells a canary left by a killed run from someone's rollout
+
+
+async def publish_routes(gw: Gateway, config: str) -> None:
+    """Serve the comparison's own route table, as a canary at 100%. A rollout that is somebody
+    else's is never replaced."""
+    r = await gw.call("GET", "/v1/admin/routes", headers=gw.admin)
+    r.raise_for_status()
+    canary = r.json()["canary"]
+    if canary and canary["note"] != ROUTES_NOTE:
+        raise SystemExit("a canary rollout is in progress; promote or withdraw it first")
+    r = await gw.call(
+        "PUT",
+        "/v1/admin/routes/canary",
+        headers=gw.admin,
+        json={"config": config, "weight": 100, "note": ROUTES_NOTE},
+    )
+    r.raise_for_status()
+    await asyncio.sleep(1.5)  # each replica re-reads the table within a second
+
+
+async def withdraw_routes(gw: Gateway) -> None:
+    await gw.call("DELETE", "/v1/admin/routes/canary", headers=gw.admin)
+
+
 # --- answers, one line each as they arrive ------------------------------------------------------
 
 
@@ -328,7 +358,9 @@ async def compare(
     parity_model: str = "mock",
     host: HostCPU | None = None,
     quiet_wait: float = 900,
+    routes: str | None = None,
 ) -> None:
+    published = False
     await gw.create_key(**KEY_LIMITS)
     try:
         if missing := store.missing(wanted):
@@ -346,12 +378,17 @@ async def compare(
         if host is not None:
             print(f"Waiting up to {quiet_wait:.0f} s for a quiet host", flush=True)
             await wait_for_quiet_host(host, timeout_s=quiet_wait)
+        if routes:
+            await publish_routes(gw, routes)
+            published = True
         # Runs alternate between models, so a host that slows down mid-way doesn't fall on one.
         for repeat in range(1, repeats + 1):
             for model in models:
                 log = AnswerLog(log_path(out, model, repeat))
                 await answer_all(gw, model, repeat, wanted, store, log, concurrency, host)
     finally:
+        if published:
+            await withdraw_routes(gw)
         await gw.teardown()
 
 
@@ -568,6 +605,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--label", required=True, help="answers/compare/<label>/ holds the run")
     parser.add_argument("--models", help="route aliases, in order, e.g. local,mock")
+    parser.add_argument("--routes", help="a route table (YAML) to serve for this run only")
     parser.add_argument("--repeats", type=int, default=1, help="2 measures run-to-run noise")
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K, help="passages per question")
     parser.add_argument("--base-url", default="http://localhost:8000")
@@ -624,6 +662,7 @@ def main() -> int:
                     args.parity_model,
                     host,
                     args.quiet_wait,
+                    Path(args.routes).read_text("utf-8") if args.routes else None,
                 )
             )
     print(write_report(out, wanted, meta["models"], meta["repeats"]))

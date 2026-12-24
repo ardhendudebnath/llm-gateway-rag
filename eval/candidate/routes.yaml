@@ -1,0 +1,28 @@
+# The routes of a comparison between the shipped self-hosted model and a candidate, served by
+# `compare_models --routes` for the length of the run. One deployment each: a route that can fall
+# back may answer with another model.
+routes:
+  local: # exactly as config/routes.yaml ships it (a test holds the two equal)
+    - name: local-qwen
+      provider: litellm
+      model: hosted_vllm/qwen2.5-1.5b-instruct
+      api_base: http://llm:8080/v1
+      timeout_seconds: 120
+      self_hosted: true
+      rag_top_k: 3
+      pricing: { input_per_mtok: 0.0, output_per_mtok: 0.0 }
+  candidate: # eval/candidate/llm.yaml
+    - name: local-candidate
+      provider: litellm
+      model: hosted_vllm/qwen3.5-2b
+      api_base: http://llm-candidate:8080/v1
+      timeout_seconds: 120
+      self_hosted: true
+      rag_top_k: 3
+      pricing: { input_per_mtok: 0.0, output_per_mtok: 0.0 }
+  mock:
+    - name: mock-primary
+      provider: mock
+      model: mock-1
+      options: { latency_ms: 80 }
+      pricing: { input_per_mtok: 1.00, output_per_mtok: 5.00 }

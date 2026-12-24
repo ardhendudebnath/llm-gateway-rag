@@ -380,6 +380,24 @@ match the 70 and 71 of the earlier 5-passage runs, which went through `/v1/rag/a
 same 5 passages. Prompt tokens aren't comparable across these two columns either, because each
 route reports its own count and `mock` counts words, not tokens.
 
+## A second local model
+
+Is there a better model for the same 3 GiB? The candidate is Qwen3.5-2B (Q4_K_M, 1.28 GB), pinned by
+revision and SHA-256 like the current one. It runs beside it as
+[its own deployment](candidate/llm.yaml), with the same server, settings, CPU and memory limit, and
+with thinking off, on [routes that exist only for the run](candidate/routes.yaml). Both models answer
+the 116 questions twice from the 5 frozen passages, taking turns.
+
+**The rule, written before the first run.** Recommend switching only if all four hold:
+
+1. **Better at something.** At least one of correct answers, citations and declined unanswerable
+   questions is better beyond noise, as defined [above](#comparing-models).
+2. **Worse at nothing.** None of the three is worse beyond noise, and it doesn't put more numbers or
+   identifiers into its answers that are in no passage.
+3. **It fits.** No restart, and a peak of at most 2.85 GiB of the 3 GiB limit.
+4. **It isn't much slower.** Latency at p50 is at most 1.5 times the current model's. If the host was
+   too busy to say, the recommendation waits for a quiet run.
+
 ## Limitations
 
 - **Lexical scoring can't read negation or synonyms.** It agreed with the hand review on 99/102,

@@ -57,7 +57,7 @@ Measured on one 12-vCPU laptop shared by every component, with Locust running in
 | Retrieval quality, 102 labelled questions, 227 chunks | dense **recall@5 0.873** → hybrid **1.000**; identifier-only queries 0.722 → 1.000 |
 | Answer quality, self-hosted 1.5B model, 102 labelled + 14 unanswerable questions | **77.5%** answered correctly (89% of paraphrases, 50% of bare identifiers); cites a passage **4%** of the time; declines **8 of 14** unanswerable questions. Scored deterministically; agrees with a hand review on 99/102 ([eval/ANSWERS.md](eval/ANSWERS.md)) |
 | Self-hosted model on CPU (Qwen2.5-1.5B, 4-bit) | **0.2 s** to first token and **25–28 tokens/s** for a short question ([measured](loadtest/SELF_HOSTED.md)); a RAG answer takes **4.2–4.6 s** (p50) from 3 passages, 7.1–7.3 s from 5, which it answers no better from ([eval](eval/ANSWERS.md#fewer-passages)) |
-| Tests | **727** (unit, integration, provider contracts), **97% coverage**, no network access, no API spend |
+| Tests | **732** (unit, integration, provider contracts), **97% coverage**, no network access, no API spend |
 
 The load test found a real breaking point. Unbounded model inference OOM-killed the API at 50 users, with 74% errors. Bounding it with backpressure and graceful degradation took it to 0 errors at 200 users and 6× the throughput (see [Design decisions](#design-decisions)).
 

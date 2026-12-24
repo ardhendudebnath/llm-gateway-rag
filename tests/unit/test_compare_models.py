@@ -3,10 +3,13 @@ comparison that knows its own noise. Run against a fake gateway; scoring is answ
 
 import json
 from collections import Counter
+from pathlib import Path
 
 import httpx
 import pytest
+import yaml
 
+from app.gateway.routing_config import RoutingConfig
 from app.rag.retrieval import RetrievedChunk
 from app.rag.service import build_messages
 from app.rag.vector_store import StoredChunk
@@ -50,6 +53,8 @@ class FakeGateway:
         self.fail_chat_for: set[str] = set()
         self.answer_passages = answer_passages  # what /v1/rag/answer serves, if not /search's
         self.unreranked_left = 0
+        self.canary: dict | None = None
+        self.routes_when_asked: list[str | None] = []
 
     def hits(self, question: str) -> list[dict]:
         (item,) = [i for i in WANTED if i.question == question]
@@ -62,9 +67,14 @@ class FakeGateway:
         path = request.url.path
         body = (
             json.loads(request.content)
-            if request.method == "POST" and path != "/v1/rag/documents"
+            if request.method in ("POST", "PUT") and path != "/v1/rag/documents"
             else {}
         )
+        if path == "/v1/admin/routes":
+            return httpx.Response(200, json={"canary": self.canary})
+        if path == "/v1/admin/routes/canary":
+            self.canary = body if request.method == "PUT" else None
+            return httpx.Response(200, json={})
         if path == "/v1/admin/keys":
             return httpx.Response(200, json={"api_key": "k", "record": {"key_id": "key-1"}})
         if path == "/v1/rag/documents":
@@ -96,6 +106,7 @@ class FakeGateway:
 
     def chat(self, body: dict) -> httpx.Response:
         self.chats.append(body)
+        self.routes_when_asked.append(self.canary and self.canary["config"])
         question = body["messages"][-1]["content"]
         (item,) = [i for i in WANTED if i.question == question]
         if item.id in self.fail_chat_for:
@@ -141,9 +152,9 @@ def store_path(tmp_path):
     return tmp_path / "passages-k2.json"
 
 
-async def run(fake, store_path, out, models, repeats=1):
+async def run(fake, store_path, out, models, repeats=1, **options):
     store = PassageStore(store_path, 2, corpus="corpus-1")
-    await compare(gateway(fake), WANTED, store, out, models, repeats, concurrency=2)
+    await compare(gateway(fake), WANTED, store, out, models, repeats, concurrency=2, **options)
     return store
 
 
@@ -299,3 +310,63 @@ def test_it_asks_the_answer_evals_questions():
     assert len(every) == len({i.id for i in every}) == 116
     assert Counter(i.kind for i in every)["unanswerable"] == 14
     assert [i.id for i in items(ids={"q01", "u01"})] == ["q01", "u01"]
+
+
+ROUTES = "routes: {}"
+
+
+async def test_its_own_routes_are_live_for_the_run_only(store_path, tmp_path):
+    fake = FakeGateway()
+    await run(fake, store_path, tmp_path / "run", ["good"], routes=ROUTES)
+    assert fake.routes_when_asked == [ROUTES] * 3
+    assert fake.canary is None, "withdrawn afterwards"
+
+
+async def test_a_run_that_breaks_leaves_no_routes_behind(store_path, tmp_path, monkeypatch):
+    async def broken(*_):
+        raise RuntimeError("stopped")
+
+    monkeypatch.setattr(compare_models, "answer_all", broken)
+    fake = FakeGateway()
+    with pytest.raises(RuntimeError, match="stopped"):
+        await run(fake, store_path, tmp_path / "run", ["good"], routes=ROUTES)
+    assert fake.canary is None
+
+
+async def test_it_never_replaces_somebody_elses_rollout(store_path, tmp_path):
+    fake = FakeGateway()
+    fake.canary = theirs = {"config": "theirs", "weight": 10, "note": "new provider"}
+    with pytest.raises(SystemExit, match="rollout is in progress"):
+        await run(fake, store_path, tmp_path / "run", ["good"], routes=ROUTES)
+    assert fake.canary == theirs
+    assert not fake.chats
+
+    fake.canary = {"config": "old", "weight": 100, "note": compare_models.ROUTES_NOTE}
+    await run(fake, store_path, tmp_path / "run", ["good"], routes=ROUTES)
+    assert fake.routes_when_asked == [ROUTES] * 3, "its own, left by a killed run"
+
+
+ROOT = Path(__file__).resolve().parents[2]
+CANDIDATE = ROOT / "eval" / "candidate"
+
+
+def test_the_candidate_routes_measure_one_model_each():
+    config = RoutingConfig.from_text((CANDIDATE / "routes.yaml").read_text("utf-8"))
+    chains = {alias: len(chain) for alias, chain in config.routes.items()}
+    assert chains == {"local": 1, "candidate": 1, "mock": 1}, "a fallback is another model"
+    shipped = RoutingConfig.from_yaml(ROOT / "config" / "routes.yaml").routes["local"]
+    assert config.routes["local"] == shipped, "the baseline is the route as it ships"
+
+
+def test_the_candidate_gets_the_settings_and_resources_of_the_model_it_challenges():
+    def server(path):
+        docs = yaml.safe_load_all(path.read_text("utf-8"))
+        (deployment,) = [d for d in docs if d and d["kind"] == "Deployment"]
+        (container,) = deployment["spec"]["template"]["spec"]["containers"]
+        return {e["name"]: e["value"] for e in container["env"]}, container["resources"]
+
+    shipped_env, shipped_resources = server(ROOT / "infra" / "k8s" / "base" / "llm.yaml")
+    env, resources = server(CANDIDATE / "llm.yaml")
+    assert resources == shipped_resources
+    assert {name: env.get(name) for name in shipped_env} == shipped_env
+    assert env["LLAMA_ARG_REASONING"] == "off"
