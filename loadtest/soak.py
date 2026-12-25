@@ -42,7 +42,7 @@ SERIES = {
     "gc_objects": 'python_gc_objects_collected_total{job="nexusgate-api"}',
     "requests_total": 'sum(nexusgate_http_requests_total{job="nexusgate-api"})',
     "errors_total": 'sum(nexusgate_http_requests_total{job="nexusgate-api",status=~"5.."})',
-    "circuits_open": 'sum(nexusgate_circuit_open{job="nexusgate-api"})',
+    "circuits_open": 'sum(max by (deployment) (nexusgate_circuit_open{job="nexusgate-api"}))',
     "degraded_total": 'sum(nexusgate_degraded_total{job="nexusgate-api"})',
     "shed_total": 'sum(nexusgate_inference_shed_total{job="nexusgate-api"})',
     "inference_waiting": 'sum(nexusgate_inference_waiting{job="nexusgate-api"})',

@@ -30,7 +30,8 @@ LLM_FALLBACKS = Counter(
 LLM_ALL_FAILED = Counter(
     "nexusgate_llm_all_providers_failed_total", "Requests where every deployment failed", ["route"]
 )
-# Set by requests and corrected at every scrape (LLMRouter.refresh_metrics).
+# Set by requests and corrected at every scrape (LLMRouter.refresh_metrics). With shared breakers
+# every replica that reports a deployment reports the same: aggregate with max, not sum.
 BREAKER_OPEN = Gauge(
     "nexusgate_circuit_open",
     "1 from the deployment's circuit opening until a success closes it, probes included",
@@ -80,6 +81,7 @@ RAG_STAGE_LATENCY = Histogram(
 )
 # Job counters live in Redis (the worker process has no /metrics endpoint of its own) and are
 # published as gauges when the API is scraped, so they are correct whichever process ran the job.
+# Every API replica exports the same cluster-wide numbers: aggregate them with max, never sum.
 RAG_QUEUE_DEPTH = Gauge(
     "nexusgate_rag_queue_depth", "Ingestion jobs waiting in the queue", ["queue"]
 )

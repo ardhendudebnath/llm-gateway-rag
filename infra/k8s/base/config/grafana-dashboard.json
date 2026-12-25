@@ -179,7 +179,7 @@
         },
         {
           "refId": "D",
-          "expr": "sum(nexusgate_circuit_open)",
+          "expr": "sum(max by (deployment) (nexusgate_circuit_open))",
           "legendFormat": "open breakers"
         }
       ]
@@ -193,17 +193,17 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(nexusgate_rag_queue_depth)",
+          "expr": "max(nexusgate_rag_queue_depth)",
           "legendFormat": "queued"
         },
         {
           "refId": "B",
-          "expr": "nexusgate_rag_dead_letter_depth",
+          "expr": "max(nexusgate_rag_dead_letter_depth)",
           "legendFormat": "dead letters"
         },
         {
           "refId": "C",
-          "expr": "sum by (outcome) (nexusgate_rag_job_totals)",
+          "expr": "max by (outcome) (nexusgate_rag_job_totals)",
           "legendFormat": "jobs {{outcome}}"
         }
       ]
@@ -281,7 +281,7 @@
         },
         {
           "refId": "C",
-          "expr": "sum by (deployment) (nexusgate_circuit_open)",
+          "expr": "max by (deployment) (nexusgate_circuit_open)",
           "legendFormat": "{{deployment}} open"
         }
       ]

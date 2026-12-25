@@ -2,9 +2,12 @@
 
 Rendering needs the `helm` binary; those tests skip without it (CI's runners have it). The check
 that the chart's copies of the alert rules and dashboard match the originals needs nothing, and
-always runs — two copies of one file is exactly what drifts silently.
+always runs — two copies of one file is exactly what drifts silently. So does the check that no
+query in them adds up a number every API replica reports.
 """
 
+import json
+import re
 import shutil
 import subprocess
 import tomllib
@@ -12,15 +15,29 @@ from pathlib import Path
 
 import pytest
 import yaml
+from prometheus_client import Gauge
 
 from app import __version__
 from app.gateway.routing_config import RoutingConfig
+from app.observability import metrics
 
 ROOT = Path(__file__).resolve().parents[2]
 CHART = ROOT / "infra" / "helm" / "nexusgate"
 BASE_CONFIG = ROOT / "infra" / "k8s" / "base" / "config"
 CI_VALUES = CHART / "ci" / "test-values.yaml"
 WITH_LLM = ["--set", "llm.enabled=true"]
+
+# Gauges that say something about one API replica. Every other gauge is read from Redis when
+# /metrics is scraped, so all replicas export the same number and only max() over them is right.
+# A new gauge counts as cluster-wide until it is listed here.
+PER_REPLICA_GAUGES = {
+    "nexusgate_inference_waiting",
+    "nexusgate_rollout_canary_weight",  # only the replica that served the admin request sets it
+}
+AGGREGATIONS = {
+    *("sum", "min", "max", "avg", "group", "stddev", "stdvar", "count", "count_values"),
+    *("bottomk", "topk", "quantile", "limitk", "limit_ratio"),
+}
 
 needs_helm = pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
 
@@ -72,6 +89,86 @@ def test_the_charts_copies_match_the_base_stack(copy, original):
     assert (CHART / "files" / copy).read_bytes() == (BASE_CONFIG / original).read_bytes(), (
         f"copy infra/k8s/base/config/{original} to infra/helm/nexusgate/files/{copy}"
     )
+
+
+def cluster_wide_gauges() -> set[str]:
+    gauges = {m.describe()[0].name for m in vars(metrics).values() if isinstance(m, Gauge)}
+    assert gauges >= PER_REPLICA_GAUGES, "a gauge listed as per-replica no longer exists"
+    return gauges - PER_REPLICA_GAUGES
+
+
+def shipped_queries() -> list[tuple[str, str]]:
+    """Every PromQL query the stack runs over the API's metrics, with where it comes from."""
+    rules = yaml.safe_load((BASE_CONFIG / "alert-rules.yml").read_text(encoding="utf-8"))
+    dashboard = json.loads((BASE_CONFIG / "grafana-dashboard.json").read_text(encoding="utf-8"))
+    adapter = yaml.safe_load((BASE_CONFIG / "prometheus-adapter.yaml").read_text(encoding="utf-8"))
+    return [
+        *((rule["alert"], rule["expr"]) for group in rules["groups"] for rule in group["rules"]),
+        *((p["title"], target["expr"]) for p in dashboard["panels"] for target in p["targets"]),
+        *((rule["name"]["as"], rule["metricsQuery"]) for rule in adapter["externalRules"]),
+    ]
+
+
+def aggregation_around(expr: str, position: int) -> str | None:
+    """The innermost PromQL aggregation around `position`; functions such as rate() don't count."""
+    closed = 0
+    for i in range(position - 1, -1, -1):
+        if expr[i] == ")":
+            closed += 1
+        elif expr[i] == "(" and closed:
+            closed -= 1
+        elif expr[i] == "(":
+            call = re.search(r"(\w+)\s*((by|without)\s*\([^()]*\)\s*)?$", expr[:i])
+            if call and call[1] in AGGREGATIONS:
+                return call[1]
+    return None
+
+
+def gauges_not_reduced_by_max(expr: str) -> list[str]:
+    return [
+        found[0]
+        for found in re.finditer(r"\w+", expr)
+        if found[0] in cluster_wide_gauges() and aggregation_around(expr, found.start()) != "max"
+    ]
+
+
+def test_no_query_multiplies_a_cluster_wide_gauge_by_the_replica_count():
+    """Every API replica reads these gauges from the same Redis. Summed, the backlog alert fired at
+    a queue of 4 on six replicas, and submitted jobs seemed to grow whenever the API scaled up.
+    Not aggregated at all, one dead-lettered job raises an alert and draws a line per replica."""
+    queries = shipped_queries()
+    used = {name for _, expr in queries for name in re.findall(r"\w+", expr)}
+    assert {
+        "nexusgate_rag_queue_depth",
+        "nexusgate_rag_dead_letter_depth",
+        "nexusgate_rag_job_totals",
+        "nexusgate_circuit_open",
+    } <= used & cluster_wide_gauges(), "this check no longer sees the queries it is about"
+
+    wrong = [f"{where}: {expr}" for where, expr in queries if gauges_not_reduced_by_max(expr)]
+
+    assert not wrong, "take max over the replicas first:\n" + "\n".join(wrong)
+
+
+@pytest.mark.parametrize(
+    ("expr", "ok"),
+    [
+        ("sum(nexusgate_rag_queue_depth) > 20", False),
+        ("sum by (outcome) (nexusgate_rag_job_totals)", False),
+        ("sum(nexusgate_rag_job_totals) by (outcome)", False),
+        ('sum(max_over_time(nexusgate_rag_queue_depth{queue="ingest"}[5m]))', False),
+        ("max(sum by (queue) (nexusgate_rag_queue_depth))", False),
+        ("nexusgate_rag_dead_letter_depth > 0", False),
+        ("max(nexusgate_rag_queue_depth) + sum(nexusgate_rag_dead_letter_depth)", False),
+        ("max(nexusgate_rag_queue_depth) > 20", True),
+        ("max by (outcome) (nexusgate_rag_job_totals)", True),
+        ("sum(max by (deployment) (nexusgate_circuit_open))", True),
+        ("sum by (model) (nexusgate_inference_waiting)", True),  # each replica has its own
+        ("sum(rate(nexusgate_llm_calls_total[5m]))", True),  # and its own counters
+    ],
+)
+def test_the_replica_count_check_tells_a_sum_from_a_max(expr, ok):
+    assert (not gauges_not_reduced_by_max(expr)) is ok
 
 
 def test_the_chart_and_the_app_share_one_release_version():

@@ -58,7 +58,8 @@ groups:
           description: "{{ $value | humanize }} inferences/s refused; scale the API or cut rerank cost."
 
       - alert: NexusGateIngestBacklog
-        expr: sum(nexusgate_rag_queue_depth) > 20
+        # max, not sum: the queue is in Redis, and every API replica exports the same depth.
+        expr: max(nexusgate_rag_queue_depth) > 20
         for: 5m
         labels:
           severity: warning
@@ -67,7 +68,7 @@ groups:
           description: "{{ $value }} jobs are waiting; consider scaling the worker Deployment."
 
       - alert: NexusGateDeadLetteredJobs
-        expr: nexusgate_rag_dead_letter_depth > 0
+        expr: max(nexusgate_rag_dead_letter_depth) > 0
         for: 5m
         labels:
           severity: warning
