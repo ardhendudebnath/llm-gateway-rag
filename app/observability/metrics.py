@@ -125,6 +125,7 @@ ROLLOUT_REQUESTS = Counter(
     "Chat requests by which route table served them",
     ["variant", "outcome"],  # stable | canary
 )
+# Read from Redis at every scrape, so every replica exports the same: max, not sum.
 ROLLOUT_CANARY_WEIGHT = Gauge(
     "nexusgate_rollout_canary_weight", "Percent of traffic the canary route table is taking"
 )

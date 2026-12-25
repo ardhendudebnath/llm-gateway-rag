@@ -2,6 +2,7 @@
 
 import pytest
 
+from app.observability import metrics
 from tests.conftest import chat_body
 
 CANDIDATE = """
@@ -103,6 +104,21 @@ async def test_promoting_leaves_one_table_and_no_canary(client, api_key, admin_h
     assert promoted["stable"]["routes"] == {"default": ["candidate"]}
     answered = (await chat(client, api_key, "hello")).json()["nexusgate"]
     assert answered["deployment"] == "candidate" and answered["route_variant"] == "stable"
+
+
+async def test_metrics_follow_the_canary_on_a_replica_that_did_not_change_it(client, admin_headers):
+    async def scraped() -> str:
+        lines = (await client.get("/metrics")).text.splitlines()
+        (sample,) = [ln for ln in lines if ln.startswith("nexusgate_rollout_canary_weight ")]
+        return sample.split()[1]
+
+    await publish(client, admin_headers, weight=40)
+    # The tests share one registry; in the cluster another pod has its own gauge, still at 0.
+    metrics.ROLLOUT_CANARY_WEIGHT.set(0)
+    assert await scraped() == "40.0"
+
+    await client.post("/v1/admin/routes/canary/promote", headers=admin_headers)
+    assert await scraped() == "0.0"
 
 
 async def test_the_weight_can_be_turned_down_without_discarding_the_canary(

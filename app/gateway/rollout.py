@@ -141,6 +141,16 @@ class RolloutManager:
             return canary[1], Variant(CANARY, canary[0].version)
         return stable_config, Variant(STABLE, stable_version)
 
+    async def refresh_metrics(self) -> None:
+        """Called when /metrics is scraped: the share of traffic the canary takes right now.
+
+        Read here rather than set by the admin request, which only one replica serves: the others
+        would never learn the weight, and that one would keep it after another replica changed it.
+        A replica that cannot read Redis serves the start-up table, so 0 is the truth for it.
+        """
+        canary = await self.canary()
+        metrics.ROLLOUT_CANARY_WEIGHT.set(canary[0].weight if canary else 0)
+
     # ---------------------------------------------------------------- writing
 
     async def record(self, variant: Variant, *, ok: bool) -> None:
@@ -257,7 +267,6 @@ class RolloutManager:
         payload = {**vars(state), "config": config_text or config.model_dump_json()}
         await self._redis.set(CANARY_KEY, json.dumps(payload))
         self._invalidate()
-        metrics.ROLLOUT_CANARY_WEIGHT.set(state.weight)
 
     def _invalidate(self) -> None:
         """This replica sees the change at once; the others within their refresh window."""

@@ -321,7 +321,7 @@
         },
         {
           "refId": "B",
-          "expr": "nexusgate_rollout_canary_weight",
+          "expr": "max(nexusgate_rollout_canary_weight)",
           "legendFormat": "canary weight %"
         },
         {

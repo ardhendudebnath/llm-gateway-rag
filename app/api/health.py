@@ -52,8 +52,19 @@ async def _refresh_breakers(services: Services) -> None:
         log.exception("could not refresh breaker metrics; serving the rest")
 
 
+async def _refresh_rollout(services: Services) -> None:
+    """Another replica may have published, changed or ended the canary."""
+    try:
+        async with asyncio.timeout(SCRAPE_REDIS_SECONDS):
+            await services.rollout.refresh_metrics()
+    except Exception:
+        log.exception("could not refresh rollout metrics; serving the rest")
+
+
 @router.get("/metrics", include_in_schema=False)
 async def prometheus_metrics(services: Services = Depends(get_services)) -> Response:
-    # Together, so that a Redis that hangs costs the scrape one wait and not two.
-    await asyncio.gather(_refresh_jobs(services), _refresh_breakers(services))
+    # Together, so that a Redis that hangs costs the scrape one wait and not three.
+    await asyncio.gather(
+        _refresh_jobs(services), _refresh_breakers(services), _refresh_rollout(services)
+    )
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)

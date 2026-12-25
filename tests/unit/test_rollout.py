@@ -6,6 +6,7 @@ import pytest
 
 from app.gateway.rollout import CANARY, STABLE, RolloutManager, RolloutSettings
 from app.gateway.routing_config import RoutingConfig
+from app.observability import metrics
 from tests.conftest import make_routing
 
 CANDIDATE = """
@@ -220,6 +221,69 @@ async def test_another_replica_sees_a_canary_within_the_refresh_window(redis_pai
     assert (await other.select())[1].name == STABLE, "not before its cache expires"
     clock.now += 1.5
     assert (await other.select())[1].name == CANARY, "and within a second of it expiring"
+
+
+async def scraped_weight(replica: RolloutManager, holding: float) -> float:
+    """The canary weight `replica` exports. In the cluster each process has its own gauge; here
+    they share one, so `holding` is what this replica's process had in it before the scrape."""
+    metrics.ROLLOUT_CANARY_WEIGHT.set(holding)
+    await replica.refresh_metrics()
+    return metrics.ROLLOUT_CANARY_WEIGHT.collect()[0].samples[0].value
+
+
+async def test_a_replica_that_never_touched_the_canary_reports_its_weight(manager):
+    publisher, other = manager(), manager()
+
+    await publisher.publish(CANDIDATE, weight=10)
+
+    assert await scraped_weight(other, holding=0) == 10
+
+
+@pytest.mark.parametrize(
+    ("change", "weight"),
+    [
+        (lambda replica: replica.set_weight(40), 40),
+        (lambda replica: replica.roll_back("too many errors"), 0),
+        (lambda replica: replica.promote(), 0),
+        (lambda replica: replica.discard(), 0),
+    ],
+    ids=["set_weight", "roll_back", "promote", "discard"],
+)
+async def test_the_publisher_reports_what_another_replica_did_to_its_canary(
+    manager, change, weight
+):
+    clock = Clock()
+    publisher, other = manager(clock=clock), manager(clock=clock)
+    await publisher.publish(CANDIDATE, weight=10)
+    assert await scraped_weight(publisher, holding=10) == 10
+
+    await change(other)
+    clock.now += 1.5  # past the refresh window
+
+    assert await scraped_weight(publisher, holding=10) == weight
+
+
+@pytest.mark.parametrize("end", ["promote", "discard"])
+async def test_a_canary_that_is_over_has_no_weight(manager, end):
+    rollout = manager()
+    await rollout.publish(CANDIDATE, weight=10)
+
+    await getattr(rollout, end)()
+
+    assert await scraped_weight(rollout, holding=10) == 0
+
+
+async def test_a_replica_that_cannot_read_redis_reports_no_canary_traffic(manager):
+    """It serves the start-up table, so the canary really gets nothing from it."""
+    rollout = manager()
+    await rollout.publish(CANDIDATE, weight=100)
+
+    async def broken(*_args, **_kwargs):
+        raise ConnectionError("redis gone")
+
+    rollout._redis.mget = broken
+
+    assert await scraped_weight(rollout, holding=100) == 0
 
 
 async def test_unreadable_redis_serves_the_start_up_table_rather_than_failing(manager):

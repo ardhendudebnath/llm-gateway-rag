@@ -30,10 +30,7 @@ WITH_LLM = ["--set", "llm.enabled=true"]
 # Gauges that say something about one API replica. Every other gauge is read from Redis when
 # /metrics is scraped, so all replicas export the same number and only max() over them is right.
 # A new gauge counts as cluster-wide until it is listed here.
-PER_REPLICA_GAUGES = {
-    "nexusgate_inference_waiting",
-    "nexusgate_rollout_canary_weight",  # only the replica that served the admin request sets it
-}
+PER_REPLICA_GAUGES = {"nexusgate_inference_waiting"}
 AGGREGATIONS = {
     *("sum", "min", "max", "avg", "group", "stddev", "stdvar", "count", "count_values"),
     *("bottomk", "topk", "quantile", "limitk", "limit_ratio"),
@@ -143,6 +140,7 @@ def test_no_query_multiplies_a_cluster_wide_gauge_by_the_replica_count():
         "nexusgate_rag_dead_letter_depth",
         "nexusgate_rag_job_totals",
         "nexusgate_circuit_open",
+        "nexusgate_rollout_canary_weight",
     } <= used & cluster_wide_gauges(), "this check no longer sees the queries it is about"
 
     wrong = [f"{where}: {expr}" for where, expr in queries if gauges_not_reduced_by_max(expr)]

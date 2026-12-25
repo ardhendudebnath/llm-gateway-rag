@@ -198,5 +198,7 @@ async def test_a_scrape_is_served_while_redis_hangs(
     monkeypatch.setattr(health, "SCRAPE_REDIS_SECONDS", 0.05)
     monkeypatch.setattr(services.redis, "pipeline", lambda **_: HangingPipeline())
     monkeypatch.setattr(services.rag.jobs, "refresh_metrics", hang)
+    monkeypatch.setattr(services.redis, "mget", hang)  # the rollout state
+    services.rollout._invalidate()  # or the scrape would use the copy the requests just read
 
     assert await asyncio.wait_for(circuit_gauge(client), 5) == "1.0"
