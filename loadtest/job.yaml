@@ -19,7 +19,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: loadtest
-          image: docker.io/locustio/locust:2.46.6@sha256:d43616228012a7d79b883e2ecd42f87640469377f2b666c4ab27e5248dfdf35f
+          image: docker.io/locustio/locust:2.48.0@sha256:9dd87640cce4fb863828f2a0c743edc8165ad5e13a1690f7ba2a71fc4c9e1081
           command: ["python"]
           workingDir: /tmp
           env:
