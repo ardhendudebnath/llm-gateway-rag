@@ -145,7 +145,7 @@ qdrant:
   externalUrl: "" # e.g. https://my-cluster.qdrant.io:6333
   image: # pinned as Redis's is, above
     repository: docker.io/qdrant/qdrant
-    tag: v1.20.4-unprivileged@sha256:da8c67842e3d12bf4c553f43187e5777a23eaa73a40ed9014a14f6d7198a048c
+    tag: v1.21.0-unprivileged@sha256:fb311b3c104360680119824dd722ba596c89a9bea94abb05bbad6f00aaa261da
   resources:
     requests:
       cpu: 100m
