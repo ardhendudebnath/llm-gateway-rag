@@ -3,7 +3,7 @@
 # The base is pinned by digest (Python 3.11.18, Debian 13), so it changes only through a change to
 # this line: the tag alone moves whenever upstream rebuilds it. Dependabot proposes new digests of
 # 3.11-slim (.github/dependabot.yml); Debian's fixes still arrive at every build, below.
-FROM docker.io/library/python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf
+FROM docker.io/library/python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
 
 ARG EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 ARG RERANKER_MODEL=Xenova/ms-marco-MiniLM-L-6-v2
